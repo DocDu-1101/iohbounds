@@ -18,7 +18,7 @@ from .exposure import FLAG, INDET, NOFLAG, Exposure, classify, exposure, summari
 from .grid import minute_grid, observed_fraction
 from .readings import Readings, clean, collapse, make_readings, map_from_pressures
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "Readings", "make_readings", "map_from_pressures", "clean", "collapse",

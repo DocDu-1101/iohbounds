@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-14
+
+No code changes. Released again so that the Zenodo GitHub integration archives the package and assigns a DOI (the integration was switched on after 0.1.0 was published).
+
 ## [0.1.0] - 2026-12-14
 
 First release.

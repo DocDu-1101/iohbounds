@@ -2,7 +2,7 @@
 
 Intraoperative hypotension indicators from intermittent blood-pressure records: computation rules and determinability.
 
-> Status: version 0.1.0, an early release. The interface may still change before 1.0.
+> Status: version 0.1.1, an early release. The interface may still change before 1.0.
 
 ## Why
 
