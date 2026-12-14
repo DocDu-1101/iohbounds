@@ -81,7 +81,7 @@ $ iohbounds rules                           # predefined rules and every field o
 pytest
 ```
 
-The tests include hand-worked cases with their arithmetic written next to the expected values, property checks on random synthetic records (results do not depend on the order of the readings or on the time origin; a longer carry-forward never adds uncovered time), tests of the table reader and the command line, and the examples in the docstrings and in `docs/`. They run on Linux with Python 3.10 to 3.13, and on Windows and macOS with Python 3.12, at every change.
+The tests include hand-worked cases with their arithmetic written next to the expected values, property checks on random synthetic records (results do not depend on the order of the readings or on the time origin; a longer carry-forward never adds uncovered time), tests of the table reader and the command line, and the examples in the docstrings and in `docs/`. They run on Linux with Python 3.10 to 3.13, and on Windows with Python 3.12, at every change.
 
 `validation/crosscheck_r.py` compares the computation rules with the R implementation used in the author's earlier study on random synthetic cases (21 rule configurations; needs R with `data.table`). See `validation/README.md`.
 

@@ -17,7 +17,7 @@ Results under the existing rules do not change: the new options are off by defau
 - Property tests on random synthetic records: results do not depend on the order of the input readings or on the time origin; covered and uncovered minutes add up to the window; a longer carry-forward never adds uncovered time or raises H + U, and never lowers H when sources are merged before the carry-forward.
 - `benchmarks/benchmark.py`: running time on synthetic cases.
 - `examples/plot_coverage.py`: a figure of one record under two rules (readings, covered and uncovered time), computed by the package; needs matplotlib.
-- The tests also run on Windows and macOS.
+- The tests also run on Windows.
 
 ### Changed
 - `examples/quickstart.py` uses `compare_rules` and also reports the agreement of the two rules.
