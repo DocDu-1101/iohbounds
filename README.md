@@ -62,4 +62,4 @@ The computation rules follow the first author's study of how computation rules a
 
 ## License
 
-MIT (see `LICENSE`).
+MIT (see `LICENSE.txt`).

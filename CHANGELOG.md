@@ -6,6 +6,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Changed
 - README and `CITATION.cff` now give the Zenodo DOI (10.5281/zenodo.25194832).
+- The licence file is now `LICENSE.txt` (same MIT text), as SoftwareX asks for README.md and LICENSE.txt in the repository.
 
 ## [0.1.1] - 2026-12-14
 

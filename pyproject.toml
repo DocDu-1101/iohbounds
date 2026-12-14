@@ -8,7 +8,7 @@ version = "0.1.1"
 description = "Intraoperative hypotension indicators from intermittent blood-pressure records: computation rules and determinability"
 readme = "README.md"
 license = "MIT"
-license-files = ["LICENSE"]
+license-files = ["LICENSE.txt"]
 requires-python = ">=3.10"
 authors = [{ name = "Haoyu Du" }]
 keywords = ["intraoperative hypotension", "quality indicators", "missing data", "anesthesia", "blood pressure"]
