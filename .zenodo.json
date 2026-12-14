@@ -4,7 +4,9 @@
   "description": "Python package that computes duration-threshold indicators of intraoperative hypotension under explicit computation rules (source selection, carry-forward limit, merging order, minute flooring, arterial window medians), reports uncovered time and classifies each case as flagged, not flagged or indeterminate. Contains no patient data; all examples and tests use synthetic data.",
   "creators": [
     {
-      "name": "Du, Haoyu"
+      "name": "Du, Haoyu",
+      "affiliation": "School of Life Sciences, Anhui Medical University, Hefei, China",
+      "orcid": "0009-0008-0467-1318"
     }
   ],
   "license": "MIT",

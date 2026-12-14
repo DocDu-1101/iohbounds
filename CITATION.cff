@@ -5,6 +5,8 @@ type: software
 authors:
   - family-names: Du
     given-names: Haoyu
+    affiliation: "School of Life Sciences, Anhui Medical University, Hefei, China"
+    orcid: "https://orcid.org/0009-0008-0467-1318"
 license: MIT
 repository-code: "https://github.com/DocDu-1101/iohbounds"
 version: 0.1.1
