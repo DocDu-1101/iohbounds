@@ -209,14 +209,15 @@ def _run(args, out) -> None:
     if len(pairs) > 1:
         print("", file=out)
         w = max(len(f"{a} vs {b}") for i, (a, _) in enumerate(pairs) for b, _ in pairs[i + 1:])
-        print(f"{'agreement':<{w}}  {'n':>6}  {'same class':>10}  {'kappa':>6}  "
-              f"{'same (indet. = not flagged)':>27}  {'kappa':>6}", file=out)
+        print(f"{'agreement':<{w}}  {'n':>6}  {'same':>6}  {'kappa':>6}  {'same*':>6}  {'kappa*':>6}", file=out)
         for i, (a, _) in enumerate(pairs):
             for b, _ in pairs[i + 1:]:
                 s3 = res.agreement(a, b, "separate")
                 s2 = res.agreement(a, b, "not_flagged")
-                print(f"{a + ' vs ' + b:<{w}}  {s3['n']:>6}  {s3['agreement']:>10.1%}  {s3['kappa']:>6.3f}  "
-                      f"{s2['agreement']:>27.1%}  {s2['kappa']:>6.3f}", file=out)
+                print(f"{a + ' vs ' + b:<{w}}  {s3['n']:>6}  {s3['agreement']:>6.1%}  {s3['kappa']:>6.3f}  "
+                      f"{s2['agreement']:>6.1%}  {s2['kappa']:>6.3f}", file=out)
+        print("same: cases in the same class; kappa: Cohen's kappa;\n"
+              "indeterminate as a class of its own, or (*) counted as not flagged", file=out)
     if args.methods:
         print("", file=out)
         print(_methods(pairs, args), file=out)

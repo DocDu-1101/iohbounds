@@ -40,10 +40,12 @@ RESEARCH_15              12     41.7%        58.3%           0.0%
 SPEC_5                   12     41.7%         8.3%          50.0%
 SPEC_5:carry_min=10      12     41.7%        41.7%          16.7%
 
-agreement                                n  same class   kappa  same (indet. = not flagged)   kappa
-RESEARCH_15 vs SPEC_5                   12       50.0%   0.357                       100.0%   1.000
-RESEARCH_15 vs SPEC_5:carry_min=10      12       83.3%   0.714                       100.0%   1.000
-SPEC_5 vs SPEC_5:carry_min=10           12       66.7%   0.529                       100.0%   1.000
+agreement                                n    same   kappa   same*  kappa*
+RESEARCH_15 vs SPEC_5                   12   50.0%   0.357  100.0%   1.000
+RESEARCH_15 vs SPEC_5:carry_min=10      12   83.3%   0.714  100.0%   1.000
+SPEC_5 vs SPEC_5:carry_min=10           12   66.7%   0.529  100.0%   1.000
+same: cases in the same class; kappa: Cohen's kappa;
+indeterminate as a class of its own, or (*) counted as not flagged
 
 wrote results.csv (one row per case and rule)
 ```
@@ -52,8 +54,8 @@ wrote results.csv (one row per case and rule)
 uncovered minutes, minutes below 65 and 55 mmHg, area below 65 mmHg, time-weighted average,
 episodes, longest episode, lowest value) and the class. The agreement table gives, for each
 pair of rules, the share of cases in the same class and Cohen's kappa, first with
-indeterminate as a class of its own and then with indeterminate counted as not flagged (as a
-report of the flagged share alone would count it). The example shows why both matter: the two
+indeterminate as a class of its own and then (*) with indeterminate counted as not flagged
+(as a report of the flagged share alone would count it). The example shows why both matter: the two
 predefined rules flag the same five cases, so a report of flagged shares sees no difference,
 but six of the seven cases that the research rule calls not flagged cannot be decided under
 the specification's rule.
