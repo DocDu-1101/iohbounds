@@ -1,5 +1,7 @@
 # iohbounds
 
+[![PyPI](https://img.shields.io/pypi/v/iohbounds)](https://pypi.org/project/iohbounds/) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25194832.svg)](https://doi.org/10.5281/zenodo.25194832)
+
 Intraoperative hypotension indicators from intermittent blood-pressure records: computation rules and determinability.
 
 > Status: version 0.1.1, an early release. The interface may still change before 1.0.
@@ -53,6 +55,8 @@ The tests include hand-worked cases with their arithmetic written next to the ex
 `validation/crosscheck_r.py` compares the computation rules with the R implementation used in the first author's study on random synthetic cases (21 rule configurations; needs R with `data.table`). See `validation/README.md`.
 
 ## Citation and related work
+
+To cite the software, use the Zenodo archive: https://doi.org/10.5281/zenodo.25194832 (GitHub's "Cite this repository" button reads `CITATION.cff`).
 
 The computation rules follow the first author's study of how computation rules and record coverage change a 15-minute hypotension indicator (manuscript under review; the analysis code is archived at https://doi.org/10.5281/zenodo.25007104).
 

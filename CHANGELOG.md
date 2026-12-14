@@ -4,6 +4,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Changed
+- README and `CITATION.cff` now give the Zenodo DOI (10.5281/zenodo.25194832).
+
 ## [0.1.1] - 2026-12-14
 
 No code changes. Released again so that the Zenodo GitHub integration archives the package and assigns a DOI (the integration was switched on after 0.1.0 was published).
