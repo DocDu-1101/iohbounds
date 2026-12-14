@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from numpy.lib.stride_tricks import sliding_window_view
 
 ART = "art"
 CUFF = "cuff"
@@ -146,24 +147,32 @@ def drop_spikes(readings: Readings, max_jump: float, max_gap_s: float = 120.0) -
 
 def running_median(readings: Readings, n: int) -> Readings:
     """Replace each value by the median of ``n`` consecutive readings of the same source
-    centred on it (``n`` odd). Near the first and last reading the window shrinks
-    symmetrically, so those two readings keep their values.
+    centred on it (``n`` odd), whatever the time between them. Near the first and last
+    reading the window shrinks symmetrically, so those two readings keep their values.
 
     >>> r = make_readings([0, 60, 120, 180, 240, 300], [80, 80, 50, 80, 80, 50], source="art")
     >>> running_median(r, 3).value.tolist()
     [80.0, 80.0, 80.0, 80.0, 80.0, 50.0]
     """
+    if isinstance(n, bool) or int(n) != n or n < 3 or int(n) % 2 == 0:
+        raise ValueError("n must be an odd whole number of at least 3")
     n = int(n)
-    if n < 3 or n % 2 == 0:
-        raise ValueError("n must be an odd number of at least 3")
     h = n // 2
     out = readings.value.copy()
     for idx in _by_source(readings):
         v = readings.value[idx]
         m = v.size
-        for k in range(m):
+        res = np.empty(m)
+        if m >= n:
+            # full windows, centred on readings h .. m-1-h
+            res[h:m - h] = np.median(sliding_window_view(v, n), axis=1)
+            edge = [*range(h), *range(m - h, m)]
+        else:
+            edge = range(m)
+        for k in edge:
             w = min(h, k, m - 1 - k)
-            out[idx[k]] = float(np.median(v[k - w:k + w + 1]))
+            res[k] = np.median(v[k - w:k + w + 1])
+        out[idx] = res
     return Readings(readings.t, out, readings.source, readings.direct)
 
 

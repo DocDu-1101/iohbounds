@@ -179,3 +179,44 @@ def test_defaults_leave_results_unchanged():
         base = exposure(r, 0, 90 * M, Rule())
         same = exposure(r, 0, 90 * M, Rule(spike_mmhg=None, running_median_n=None, spike_gap_min=5))
         assert base == same
+
+
+def _running_median_loop(values, n):
+    """Plain loop with the documented window rule, for checking running_median."""
+    h, m = n // 2, len(values)
+    out = []
+    for k in range(m):
+        w = min(h, k, m - 1 - k)
+        out.append(float(np.median(values[k - w:k + w + 1])))
+    return out
+
+
+def test_running_median_matches_plain_loop():
+    rng = np.random.default_rng(7)
+    for m_art, m_cuff in [(0, 1), (2, 3), (5, 6), (7, 8), (40, 13), (301, 50)]:
+        for n in (3, 5, 7, 9):
+            t = np.concatenate([np.sort(rng.uniform(0, 3600, m_art)), np.sort(rng.uniform(0, 3600, m_cuff))])
+            v = np.round(rng.normal(75, 15, m_art + m_cuff), 1)
+            src = ["art"] * m_art + ["cuff"] * m_cuff
+            o = rng.permutation(m_art + m_cuff)
+            r = make_readings(t[o], v[o], source=np.array(src, dtype=object)[o])
+            got = running_median(r, n)
+            for s in ("art", "cuff"):
+                sel = np.flatnonzero(r.source == s)
+                order = sel[np.argsort(r.t[sel], kind="stable")]
+                assert got.value[order].tolist() == _running_median_loop(r.value[order], n)
+            assert got.t.tolist() == r.t.tolist()
+
+
+def test_running_median_rejects_bad_n():
+    r = make_readings([0, 60, 120], [80, 80, 80], source="art")
+    for bad in (1, 2, 4, 5.5, True, "5"):
+        with pytest.raises(ValueError):
+            running_median(r, bad)
+    assert running_median(r, 3.0).value.tolist() == [80.0, 80.0, 80.0]
+
+
+def test_comparison_accepts_numpy_index():
+    cases = {"a": (make_readings([0, 180, 360, 1800, 2100], [60, 60, 60, 80, 80]), 0, 2400)}
+    res = compare_rules(cases, [RESEARCH_15, SPEC_5])
+    assert res.crosstab(np.int64(0), np.int64(1)).tolist() == res.crosstab(0, 1).tolist()

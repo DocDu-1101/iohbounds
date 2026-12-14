@@ -77,7 +77,7 @@ The tests include hand-worked cases with their arithmetic written next to the ex
 
 To cite the software, use the Zenodo archive: https://doi.org/10.5281/zenodo.25194832 (GitHub's "Cite this repository" button reads `CITATION.cff`).
 
-The computation rules follow the first author's study of how computation rules and record coverage change a 15-minute hypotension indicator (Du H, Sun C, medRxiv 2026, https://doi.org/10.64898/2026.12.11.26370210; under journal review). The analysis code of that study is archived at https://doi.org/10.5281/zenodo.25007104.
+The computation rules follow the author's earlier study of how computation rules and record coverage change a 15-minute hypotension indicator (Du H, Sun C, medRxiv 2026, https://doi.org/10.64898/2026.12.11.26370210; under journal review). The analysis code of that study is archived at https://doi.org/10.5281/zenodo.25007104.
 
 ## License
 

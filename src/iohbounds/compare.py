@@ -98,8 +98,8 @@ class Comparison:
     strict: bool
 
     def _index(self, rule) -> int:
-        if isinstance(rule, int):
-            return rule
+        if isinstance(rule, (int, np.integer)):
+            return int(rule)
         try:
             return self.rule_names.index(rule)
         except ValueError:
