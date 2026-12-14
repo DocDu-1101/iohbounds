@@ -1,7 +1,7 @@
 # Your own data: tables and the command line
 
-Most anaesthesia information systems can export the blood-pressure readings as a table with
-one row per reading. iohbounds reads such a table directly, from Python or from the command
+Blood-pressure readings exported from an anaesthesia record are commonly a table with one
+row per reading. iohbounds reads such a table directly, from Python or from the command
 line, with no table library needed. The example files in `examples/data/` are synthetic
 (made-up cases on a made-up date, written by `examples/make_example_csv.py`); never put patient
 data into an issue or a pull request.
@@ -24,6 +24,12 @@ readings (numbers with numbers, date-times with date-times). A case in the windo
 with no reading is kept: its whole window is uncovered. Readings of a case that is not in the
 windows file are an error unless `--ignore-extra` is given. Without a windows file, `--span`
 uses each case's first to last reading as its window.
+
+Date-times without a time zone are taken as they are written (08:15 is 15 minutes after
+08:00). If a record crosses a change of clock (daylight saving time), write the date-times
+with an offset, such as `2000-03-26T01:55:00+01:00`, or use numeric times. The file is read
+row by row and kept in compact arrays (roughly 100 bytes per reading), so files with millions
+of readings do not need special handling.
 
 Other column names can be given with `--case-col`, `--time-col`, `--map-col` and so on, and
 another delimiter with `--delimiter ";"`.

@@ -31,8 +31,30 @@ jobs:
         run: pytest
       - name: Command line on the synthetic example
         run: |
-          iohbounds run examples/data/synthetic_readings.csv --windows examples/data/synthetic_windows.csv --out /tmp/results.csv
-          python -m iohbounds describe --rule SPEC_5 > /dev/null
+          iohbounds run examples/data/synthetic_readings.csv --windows examples/data/synthetic_windows.csv --out results.csv
+          python -m iohbounds describe --rule SPEC_5
+
+  other-systems:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[test]"
+      - name: Test
+        run: pytest
+      - name: Command line on the synthetic example
+        run: |
+          iohbounds run examples/data/synthetic_readings.csv --windows examples/data/synthetic_windows.csv --out results.csv
+          python -m iohbounds describe --rule SPEC_5
 
   coverage:
     runs-on: ubuntu-latest
@@ -44,7 +66,7 @@ jobs:
       - name: Test with line coverage
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[test]" pytest-cov
+          pip install -e ".[test]" pytest-cov matplotlib
           pytest --cov=iohbounds --cov-report=term
 
   crosscheck:

@@ -11,11 +11,13 @@ Results under the existing rules do not change: the new options are off by defau
 ### Added
 - `compare_rules`: run several rules on the same cases; per-rule shares of flagged, not flagged and indeterminate cases; 3 x 3 cross-tabulations and agreement with Cohen's kappa between two rules (indeterminate cases as a third class, counted as not flagged, or excluded); one row per case and rule (`rows`, `to_csv`).
 - Optional artifact handling as fields of `Rule`: removal of isolated spikes (`spike_mmhg`, `spike_gap_min`) and a running median over a number of readings (`running_median_n`); also available as the functions `drop_spikes`, `running_median` and `filter_artifacts`.
-- Command line `iohbounds` (`run`, `describe`, `rules`) and the table reader behind it (`read_cases_csv`, `cases_from_columns`, `parse_times`): one row per reading in a CSV file (numeric times or ISO 8601 date-times; MAP, or systolic and diastolic pressure for a derived MAP; source labels translated with a map), time windows from a second file or the span of the readings; a summary, pairwise agreement and one output row per case and rule. Synthetic example files in `examples/data/` and the guide `docs/command_line.md`.
+- Command line `iohbounds` (`run`, `describe`, `rules`) and the table reader behind it (`read_cases_csv`, `cases_from_columns`, `parse_times`): one row per reading in a CSV file (numeric times or ISO 8601 date-times; MAP, or systolic and diastolic pressure for a derived MAP; source labels translated with a map), time windows from a second file or the span of the readings; a summary, pairwise agreement and one output row per case and rule. The reader works row by row and keeps the readings in compact arrays (roughly 100 bytes per reading). Synthetic example files in `examples/data/` and the guide `docs/command_line.md`.
 - Methods text written from a rule: `Rule.describe`, `describe_rule`, `describe_indicator`; rules saved and loaded as JSON with `Rule.to_dict` and `Rule.from_dict`.
 - `docs/tutorial.md`, with examples run by the test suite, and `docs/api.md`, generated from the docstrings (a test keeps it current).
 - Property tests on random synthetic records: results do not depend on the order of the input readings or on the time origin; covered and uncovered minutes add up to the window; a longer carry-forward never adds uncovered time or raises H + U, and never lowers H when sources are merged before the carry-forward.
 - `benchmarks/benchmark.py`: running time on synthetic cases.
+- `examples/plot_coverage.py`: a figure of one record under two rules (readings, covered and uncovered time), computed by the package; needs matplotlib.
+- The tests also run on Windows and macOS.
 
 ### Changed
 - `examples/quickstart.py` uses `compare_rules` and also reports the agreement of the two rules.

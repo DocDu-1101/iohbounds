@@ -212,3 +212,80 @@ def test_rule_dict_round_trip():
         assert Rule.from_dict(d) == r
     with pytest.raises(ValueError):
         Rule.from_dict({"carry": 5})
+
+
+def test_read_csv_formats(tmp_path):
+    # semicolons, a byte-order mark, blank lines, short rows, milliseconds, time zones
+    p = tmp_path / "r.csv"
+    p.write_text("﻿case;time;source;map\nx;0;NIBP;70\n\nx;60000;NIBP\nx;120000;ABP;NA\n", encoding="utf-8")
+    c = read_cases_csv(p, span=True, delimiter=";", time_unit="ms", source_map={"NIBP": "cuff", "ABP": "art"})
+    r, ws, we = c["x"]
+    assert (ws, we) == (0.0, 120.0) and r.t.tolist() == [0.0, 60.0, 120.0]
+    assert r.source.tolist() == ["cuff", "cuff", "art"] and np.isnan(r.value[1:]).all()
+    rp = write_csv(tmp_path / "z.csv", ["case", "time", "map"],
+                   [("x", "2000-01-01T08:00:00Z", "70"), ("x", "2000-01-01T10:05:00+02:00", "60")])
+    wp = write_csv(tmp_path / "zw.csv", ["case", "start", "end"], [("x", "2000-01-01T08:00:00+00:00", "2000-01-01T08:10:00Z")])
+    r, ws, we = read_cases_csv(rp, wp, default_source="ART")["x"]
+    assert (r.t - ws).tolist() == [0.0, 300.0] and we - ws == 600.0 and r.source.tolist() == ["art", "art"]
+
+
+def test_read_csv_more_errors(tmp_path):
+    made = []
+
+    def readings(rows, header=("case", "time", "source", "map")):
+        made.append(write_csv(tmp_path / f"r{len(made)}.csv", list(header), rows))
+        return made[-1]
+
+    wp = write_csv(tmp_path / "w.csv", ["case", "start", "end"], [("x", "0", "600")])
+    empty = tmp_path / "empty.csv"
+    empty.write_text("", encoding="utf-8")
+    cases = [
+        (dict(readings_path=str(empty), span=True), "empty"),
+        (dict(readings_path=readings([("x", "0", "cuff", "70")], header=("id", "time", "source", "map")), span=True), "no column 'case'"),
+        (dict(readings_path=readings([("x", "0", "cuff")], header=("case", "time", "source")), span=True), "no column 'map'"),
+        (dict(readings_path=readings([("x", "0", "70")], header=("case", "time", "map")), span=True, default_source="arm"), "default_source"),
+        (dict(readings_path=readings([("", "0", "cuff", "70")]), span=True), "line 2: missing case identifier"),
+        (dict(readings_path=readings([("x", "", "cuff", "70")]), span=True), "line 2: missing time"),
+        (dict(readings_path=readings([("x", "0", "cuff", "70"), ("x", "soon", "cuff", "70")]), span=True), "line 3: time 'soon' is not a number"),
+        (dict(readings_path=readings([("x", "noon", "cuff", "70")]), span=True), "neither a number nor an ISO 8601"),
+        (dict(readings_path=readings([("x", "2000-01-01 08:00", "cuff", "70"), ("x", "2000-01-01T08:05Z", "cuff", "70")]), span=True), "with and without a time zone"),
+        (dict(readings_path=readings([("x", "0", "cuff", "70", "maybe")], header=("case", "time", "source", "map", "direct")), span=True), "direct must be"),
+        (dict(readings_path=readings([("x", "0", "cuff", "70")]), span=True, time_unit="days"), "time unit"),
+        (dict(readings_path=readings([("x", "0", "cuff", "70")]), windows_path=wp, span=True), "either"),
+        (dict(readings_path=readings([("x", "0", "cuff", "70")]),
+              windows_path=write_csv(tmp_path / "w2.csv", ["case", "start", "end"], [("", "0", "600")])), "line 2: missing case identifier"),
+        (dict(readings_path=readings([("x", "0", "cuff", "70")]),
+              windows_path=write_csv(tmp_path / "w3.csv", ["case", "start", "end"], [("x", "600", "0")])), "must end after it starts"),
+    ]
+    for kwargs, message in cases:
+        with pytest.raises(ValueError, match=message):
+            read_cases_csv(**kwargs)
+    with pytest.raises(ValueError, match="same length"):
+        cases_from_columns(["x"], [0, 1], [70], span=True)
+    with pytest.raises(ValueError, match="one entry per reading"):
+        cases_from_columns(["x", "x"], [0, 1], [70, 70], source=["cuff"], span=True)
+    with pytest.raises(ValueError, match="extra"):
+        cases_from_columns(["x"], [0], [70], span=True, extra="keep")
+
+
+def test_cli_rule_specs_and_module_entry(tmp_path, capsys, monkeypatch):
+    import runpy
+    import sys
+
+    ((label, rule),) = parse_rules("source=max,carry_min=10,floor_minute=yes,median_min=none,name=mine")
+    assert label == "mine" and rule.source == "max" and rule.carry_min == 10
+    assert rule.floor_minute is True and rule.median_min is None
+    for bad in ["SPEC_9", "SPEC_5:carry_min=ten", "SPEC_5:floor_minute=perhaps", "SPEC_5:carry", "SPEC_5:speed=3"]:
+        with pytest.raises(ValueError):
+            parse_rules(bad)
+    code, text = run_cli(["rules"])
+    assert code == 0 and "RESEARCH_15" in text and "fields:" in text
+    rp = write_csv(tmp_path / "r.csv", ["case", "time", "source", "map"], [("x", "0", "NIBP", "60"), ("x", "1200", "NIBP", "60")])
+    code, _ = run_cli(["run", rp, "--span", "--source-map", "NIBP"])
+    assert code == 1 and "LABEL=art" in capsys.readouterr().err
+    code, text = run_cli(["run", rp, "--span", "--source-map", "NIBP=cuff", "--rule", "SPEC_5"])
+    assert code == 0 and "SPEC_5" in text
+    monkeypatch.setattr(sys, "argv", ["iohbounds", "describe", "--rule", "RESEARCH_15"])
+    with pytest.raises(SystemExit) as stop:
+        runpy.run_module("iohbounds", run_name="__main__")
+    assert stop.value.code == 0 and "15 min" in capsys.readouterr().out

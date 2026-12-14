@@ -480,9 +480,9 @@ every uncovered minute had been below 65 mmHg, and as indeterminate otherwise.
 
 Cases from long-format tables: one row per blood-pressure reading.
 
-Most anaesthesia information systems can export a table with one row per reading: a case
-identifier, a time, the mean arterial pressure (MAP) and the source of the reading. This
-module turns such a table into the cases that `exposure` and
+Blood-pressure readings exported from an anaesthesia record are commonly a table with one
+row per reading: a case identifier, a time, the mean arterial pressure (MAP) and the source
+of the reading. This module turns such a table into the cases that `exposure` and
 `compare_rules` take, `{case_id: (readings, ws, we)}`, without
 any table library: the columns can be lists, NumPy arrays or the columns of a data frame.
 
@@ -491,7 +491,9 @@ any table library: the columns can be lists, NumPy arrays or the columns of a da
   windows (one row per case: identifier, start, end).
 
 Times are numbers (seconds by default, see `time_unit`) or ISO 8601 date-times such as
-`2026-01-31 08:15:00`; the readings and the windows must use the same kind. A reading
+`2026-01-31 08:15:00`; the readings and the windows must use the same kind. Date-times
+without a time zone are taken as they are written, so a record that crosses a change of
+clock (daylight saving time) needs date-times with an offset, or numeric times. A reading
 without a MAP but with systolic and diastolic pressure gets the derived MAP
 (`map_from_pressures`) and counts as derived, not direct.
 
@@ -512,6 +514,9 @@ Columns (names can be changed with the keyword arguments):
 * `direct` (optional) - whether the MAP was recorded directly (`1/0`, `true/false`,
   `yes/no`); without this column a recorded MAP counts as direct;
 * windows file: `case`, `start`, `end`.
+
+The file is read row by row; the readings are held in memory as arrays (roughly 100 bytes
+per reading).
 
 ### `cases_from_columns(case, t, value, source='cuff', direct=True, windows=None, *, span=False, extra='error')`
 

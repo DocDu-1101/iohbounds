@@ -1,6 +1,6 @@
 # iohbounds
 
-[![PyPI](https://img.shields.io/pypi/v/iohbounds)](https://pypi.org/project/iohbounds/) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25194832.svg)](https://doi.org/10.5281/zenodo.25194832)
+[![PyPI](https://img.shields.io/pypi/v/iohbounds)](https://pypi.org/project/iohbounds/) [![tests](https://github.com/DocDu-1101/iohbounds/actions/workflows/tests.yml/badge.svg)](https://github.com/DocDu-1101/iohbounds/actions/workflows/tests.yml) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25194832.svg)](https://doi.org/10.5281/zenodo.25194832)
 
 Intraoperative hypotension indicators from intermittent blood-pressure records: computation rules and determinability.
 
@@ -46,7 +46,7 @@ print(e5.H, e5.U, e5.classify())          # 11.0 19.0 indeterminate
 
 The same record is flagged under one rule and undecidable under the other.
 
-The [tutorial](docs/tutorial.md) goes through every function with small made-up records; its examples are run by the test suite. A complete synthetic walk-through (traces, a cuff schedule, two rules compared with each other and with the truth) is in `examples/quickstart.py`. Every public function is listed in the [API reference](docs/api.md).
+The [tutorial](docs/tutorial.md) goes through every function with small made-up records; its examples are run by the test suite. A complete synthetic walk-through (traces, a cuff schedule, two rules compared with each other and with the truth) is in `examples/quickstart.py`, and `examples/plot_coverage.py` draws a record with its covered and uncovered time under two rules (it needs matplotlib; the package itself needs only NumPy). Every public function is listed in the [API reference](docs/api.md).
 
 ## Comparing rules
 
@@ -73,7 +73,7 @@ $ iohbounds rules                           # predefined rules and every field o
 
 ## Speed
 
-`benchmarks/benchmark.py` times the computation on synthetic cases of 90 to 360 minutes. In one Python process on a 2.3 GHz Intel Xeon cloud processor (Python 3.13, NumPy 2.5), a case with an arterial line (a reading per minute plus a cuff reading every 5 minutes, 266 readings on average) took about 2 to 4.5 ms per rule over three runs (the upper end with five-minute medians) and a cuff-only case 0.6 to 1.7 ms, so 50,000 cases take a few minutes per rule.
+`benchmarks/benchmark.py` times the computation on synthetic cases of 90 to 360 minutes. In one Python process on a 2.3 GHz Intel Xeon cloud processor (Python 3.13, NumPy 2.5), a case with an arterial line (a reading per minute plus a cuff reading every 5 minutes, 266 readings on average) took about 2 to 4.5 ms per rule over three runs (the upper end with five-minute medians) and a cuff-only case 0.6 to 1.7 ms, so 50,000 cases take a few minutes per rule. Reading a synthetic CSV file of 2.2 million readings (8,000 cases) took about 4 seconds and about 230 MB of memory.
 
 ## Testing and validation
 
@@ -81,7 +81,7 @@ $ iohbounds rules                           # predefined rules and every field o
 pytest
 ```
 
-The tests include hand-worked cases with their arithmetic written next to the expected values, property checks on random synthetic records (results do not depend on the order of the readings or on the time origin; a longer carry-forward never adds uncovered time), tests of the table reader and the command line, and the examples in the docstrings and in `docs/`.
+The tests include hand-worked cases with their arithmetic written next to the expected values, property checks on random synthetic records (results do not depend on the order of the readings or on the time origin; a longer carry-forward never adds uncovered time), tests of the table reader and the command line, and the examples in the docstrings and in `docs/`. They run on Linux with Python 3.10 to 3.13, and on Windows and macOS with Python 3.12, at every change.
 
 `validation/crosscheck_r.py` compares the computation rules with the R implementation used in the author's earlier study on random synthetic cases (21 rule configurations; needs R with `data.table`). See `validation/README.md`.
 

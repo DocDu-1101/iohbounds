@@ -14,8 +14,15 @@ authors = [{ name = "Haoyu Du" }]
 keywords = ["intraoperative hypotension", "quality indicators", "missing data", "anesthesia", "blood pressure"]
 classifiers = [
   "Development Status :: 3 - Alpha",
+  "Environment :: Console",
   "Intended Audience :: Science/Research",
+  "Intended Audience :: Healthcare Industry",
+  "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
   "Topic :: Scientific/Engineering :: Medical Science Apps.",
   "License :: OSI Approved :: MIT License",
 ]
