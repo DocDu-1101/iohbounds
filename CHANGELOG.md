@@ -4,8 +4,19 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-15
+
+Results under the existing rules do not change: the new options are off by default, and the cross-check against the R implementation (600 synthetic cases, 21 rule configurations, 75,600 values) shows no difference.
+
+### Added
+- `compare_rules`: run several rules on the same cases; per-rule shares of flagged, not flagged and indeterminate cases; 3 x 3 cross-tabulations and agreement with Cohen's kappa between two rules (indeterminate cases as a third class, counted as not flagged, or excluded); one row per case and rule (`rows`, `to_csv`).
+- Optional artifact handling as fields of `Rule`: removal of isolated spikes (`spike_mmhg`, `spike_gap_min`) and a running median over a number of readings (`running_median_n`); also available as the functions `drop_spikes`, `running_median` and `filter_artifacts`.
+- `docs/tutorial.md`, with examples run by the test suite.
+- `benchmarks/benchmark.py`: running time on synthetic cases.
+
 ### Changed
-- README and `CITATION.cff` now give the Zenodo DOI (10.5281/zenodo.25194832).
+- `examples/quickstart.py` uses `compare_rules` and also reports the agreement of the two rules.
+- README and `CITATION.cff` give the Zenodo DOI (10.5281/zenodo.25194832).
 - The licence file is now `LICENSE.txt` (same MIT text), as SoftwareX asks for README.md and LICENSE.txt in the repository.
 
 ## [0.1.1] - 2026-12-14

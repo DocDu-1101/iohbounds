@@ -1,4 +1,4 @@
-"""Blood-pressure readings: construction, artifact filtering and one value per time point.
+"""Blood-pressure readings: construction, artifact handling and one value per time point.
 
 A set of readings belongs to one case. Times are in seconds from any origin (for example
 seconds since the start of the anaesthesia record); values are mean arterial pressure (MAP)
@@ -106,6 +106,78 @@ def clean(readings: Readings, lo: float = MAP_LO, hi: float = MAP_HI) -> Reading
     with np.errstate(invalid="ignore"):
         keep = ~np.isnan(v) & (v >= lo) & (v <= hi)
     return readings.select(keep)
+
+
+def _by_source(readings: Readings):
+    """Indices of each source's readings in time order (ties keep their input order)."""
+    for src in SOURCES:
+        idx = np.flatnonzero(readings.source == src)
+        if idx.size:
+            yield idx[np.argsort(readings.t[idx], kind="stable")]
+
+
+def drop_spikes(readings: Readings, max_jump: float, max_gap_s: float = 120.0) -> Readings:
+    """Drop isolated spikes: readings that lie more than ``max_jump`` mmHg above both
+    neighbours, or more than ``max_jump`` mmHg below both.
+
+    Neighbours are the previous and the next reading of the same source in time order, and
+    both must lie within ``max_gap_s`` seconds; the first and last reading of a source are
+    never spikes. All spikes are found on the input before any is dropped. A step change
+    (a new level that persists) is not a spike.
+
+    >>> r = make_readings([0, 60, 120, 180, 240], [80, 80, 140, 80, 30], source="art")
+    >>> drop_spikes(r, 40).value.tolist()
+    [80.0, 80.0, 80.0, 30.0]
+    """
+    if not max_jump > 0:
+        raise ValueError("max_jump must be positive")
+    drop = np.zeros(len(readings), bool)
+    for idx in _by_source(readings):
+        if idx.size < 3:
+            continue
+        t, v = readings.t[idx], readings.value[idx]
+        prev_ok = (t[1:-1] - t[:-2]) <= max_gap_s
+        next_ok = (t[2:] - t[1:-1]) <= max_gap_s
+        hi = v[1:-1] - np.maximum(v[:-2], v[2:]) > max_jump
+        lo = np.minimum(v[:-2], v[2:]) - v[1:-1] > max_jump
+        drop[idx[1:-1]] = prev_ok & next_ok & (hi | lo)
+    return readings.select(~drop)
+
+
+def running_median(readings: Readings, n: int) -> Readings:
+    """Replace each value by the median of ``n`` consecutive readings of the same source
+    centred on it (``n`` odd). Near the first and last reading the window shrinks
+    symmetrically, so those two readings keep their values.
+
+    >>> r = make_readings([0, 60, 120, 180, 240, 300], [80, 80, 50, 80, 80, 50], source="art")
+    >>> running_median(r, 3).value.tolist()
+    [80.0, 80.0, 80.0, 80.0, 80.0, 50.0]
+    """
+    n = int(n)
+    if n < 3 or n % 2 == 0:
+        raise ValueError("n must be an odd number of at least 3")
+    h = n // 2
+    out = readings.value.copy()
+    for idx in _by_source(readings):
+        v = readings.value[idx]
+        m = v.size
+        for k in range(m):
+            w = min(h, k, m - 1 - k)
+            out[idx[k]] = float(np.median(v[k - w:k + w + 1]))
+    return Readings(readings.t, out, readings.source, readings.direct)
+
+
+def filter_artifacts(readings: Readings, lo: float = MAP_LO, hi: float = MAP_HI,
+                     spike_mmhg: float | None = None, spike_gap_s: float = 120.0,
+                     median_n: int | None = None) -> Readings:
+    """Artifact handling of step 1: :func:`clean`, then optionally :func:`drop_spikes` and
+    :func:`running_median`, each source on its own."""
+    r = clean(readings, lo, hi)
+    if spike_mmhg is not None:
+        r = drop_spikes(r, spike_mmhg, spike_gap_s)
+    if median_n is not None:
+        r = running_median(r, median_n)
+    return r
 
 
 def in_window(readings: Readings, ws: float, we: float) -> Readings:

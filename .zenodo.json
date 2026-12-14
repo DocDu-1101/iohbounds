@@ -1,7 +1,7 @@
 {
   "title": "iohbounds: intraoperative hypotension indicators from intermittent blood-pressure records",
   "upload_type": "software",
-  "description": "Python package that computes duration-threshold indicators of intraoperative hypotension under explicit computation rules (source selection, carry-forward limit, merging order, minute flooring, arterial window medians), reports uncovered time and classifies each case as flagged, not flagged or indeterminate. Contains no patient data; all examples and tests use synthetic data.",
+  "description": "Python package that computes duration-threshold indicators of intraoperative hypotension under explicit computation rules (source selection, carry-forward limit, merging order, minute flooring, arterial window medians), reports uncovered time, classifies each case as flagged, not flagged or indeterminate, handles artifacts (range, spikes, running median) and compares rules on the same cases (shares and Cohen's kappa). Contains no patient data; all examples and tests use synthetic data.",
   "creators": [
     {
       "name": "Du, Haoyu",

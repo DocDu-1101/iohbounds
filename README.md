@@ -4,7 +4,7 @@
 
 Intraoperative hypotension indicators from intermittent blood-pressure records: computation rules and determinability.
 
-> Status: version 0.1.1, an early release. The interface may still change before 1.0.
+> Status: version 0.2.0, an early release. The interface may still change before 1.0.
 
 ## Why
 
@@ -13,8 +13,10 @@ Quality indicators and studies of intraoperative hypotension often use a duratio
 `iohbounds` makes these choices explicit and testable:
 
 - **Computation rules** (`Rule`): source selection, carry-forward limit, order of merging, minute flooring and optional window medians for the arterial series; with ready-made rules for a research-style computation (`RESEARCH_15`) and an approximation of a published specification (`SPEC_5`).
+- **Artifact handling** as part of the rule: a plausible range (20 to 200 mmHg by default) and, optionally, removal of isolated spikes and a running median over a chosen number of readings.
 - **Exposure measures** (`exposure`): minutes below the threshold, uncovered minutes, minutes below a second threshold, area below the threshold, time-weighted average, episodes, lowest value.
 - **Three-way classification** (`classify`): flagged, not flagged, or indeterminate, without any assumption about the uncovered time.
+- **Rule comparison** (`compare_rules`): several rules on the same cases, with the share flagged, not flagged and indeterminate under each rule, cross-tabulations and Cohen's kappa between rules, and a per-case table (`rows`, `to_csv`) for further analysis.
 - **Simulation tools** (`iohbounds.schedules`, `iohbounds.synth`): synthetic MAP traces and recording schedules (fixed or random intervals, donor patterns) for studying computation rules where the full trace is known.
 
 The package contains no patient data. All examples and tests use synthetic readings.
@@ -42,7 +44,24 @@ print(e5.H, e5.U, e5.classify())          # 11.0 19.0 indeterminate
 
 The same record is flagged under one rule and undecidable under the other.
 
-A complete synthetic walk-through (traces, a cuff schedule and the rules) is in `examples/quickstart.py`.
+The [tutorial](docs/tutorial.md) goes through every function with small made-up records; its examples are run by the test suite. A complete synthetic walk-through (traces, a cuff schedule, two rules compared with each other and with the truth) is in `examples/quickstart.py`.
+
+## Comparing rules
+
+```python
+from iohbounds import compare_rules
+
+# cases: {case_id: (readings, window start, window end)}, times in seconds
+res = compare_rules(cases, {"research": RESEARCH_15, "spec": SPEC_5})
+print(res.format_summary())                              # shares flagged / not flagged / indeterminate
+res.crosstab("research", "spec")                         # 3 x 3 table of classes
+res.agreement("research", "spec", "not_flagged")         # agreement and kappa, indeterminate counted as not flagged
+res.to_csv("exposure_by_case_and_rule.csv")              # one row per case and rule
+```
+
+## Speed
+
+`benchmarks/benchmark.py` times the computation on synthetic cases of 90 to 360 minutes. In one Python process on a 2.3 GHz Intel Xeon cloud processor (Python 3.13, NumPy 2.5), a case with an arterial line (a reading per minute plus a cuff reading every 5 minutes, 266 readings on average) took 2 to 4 ms per rule and a cuff-only case 0.6 to 1.6 ms, so 50,000 cases take a few minutes per rule.
 
 ## Testing and validation
 
@@ -50,7 +69,7 @@ A complete synthetic walk-through (traces, a cuff schedule and the rules) is in 
 pytest
 ```
 
-The tests include hand-worked cases with their arithmetic written next to the expected values.
+The tests include hand-worked cases with their arithmetic written next to the expected values, and the examples in the docstrings and in `docs/tutorial.md`.
 
 `validation/crosscheck_r.py` compares the computation rules with the R implementation used in the first author's study on random synthetic cases (21 rule configurations; needs R with `data.table`). See `validation/README.md`.
 

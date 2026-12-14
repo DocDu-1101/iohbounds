@@ -19,6 +19,13 @@ A rule fixes three choices, each of which changes the indicator in real data:
   carries the merged series forward; ``"separate"`` carries each source forward on its own
   and then takes the higher value at every instant.
 
+Artifact handling comes first: readings with a missing MAP or a MAP outside ``lo`` to ``hi``
+are dropped and, optionally, isolated spikes are dropped (**spike_mmhg**, **spike_gap_min**)
+and each source is smoothed by a running median over **running_median_n** readings (see
+:func:`~iohbounds.readings.filter_artifacts`). These filters act on the whole record of the
+case, before it is restricted to the window, so the arterial count of ``source="case"`` is
+taken after them.
+
 Optionally, **median_min** replaces the arterial series by medians over consecutive windows
 of that many minutes (a lower time resolution, as some specifications use). A window starts
 at ``ws + median_phase_min`` and every ``median_min`` minutes after (a shorter first window
@@ -36,7 +43,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .readings import ART, CUFF, MAP_HI, MAP_LO, Readings, clean, collapse, in_window
+from .readings import ART, CUFF, MAP_HI, MAP_LO, Readings, collapse, filter_artifacts, in_window
 
 
 @dataclass(frozen=True)
@@ -55,6 +62,9 @@ class Rule:
     median_obs_min: float = 4.0
     median_carry_min: float = 2.0
     name: str = ""
+    spike_mmhg: float | None = None
+    spike_gap_min: float = 2.0
+    running_median_n: int | None = None
 
     def __post_init__(self):
         if self.source not in ("case", "time", "max"):
@@ -65,6 +75,14 @@ class Rule:
             raise ValueError("order='separate' is defined only for source='max'")
         if not self.carry_min > 0:
             raise ValueError("carry_min must be positive")
+        if self.spike_mmhg is not None and not self.spike_mmhg > 0:
+            raise ValueError("spike_mmhg must be positive")
+        if not self.spike_gap_min > 0:
+            raise ValueError("spike_gap_min must be positive")
+        if self.running_median_n is not None:
+            n = self.running_median_n
+            if isinstance(n, bool) or int(n) != n or n < 3 or n % 2 == 0:
+                raise ValueError("running_median_n must be an odd number of at least 3")
         if self.median_min is not None:
             if not self.median_min > 0:
                 raise ValueError("median_min must be positive")
@@ -144,6 +162,12 @@ def max_overlay(parts) -> Segments:
     return Segments(a2, b2, val[keep])
 
 
+def prepare(readings: Readings, rule: Rule) -> Readings:
+    """Step 1 of a rule: artifact handling of the whole record (see the module documentation)."""
+    return filter_artifacts(readings, rule.lo, rule.hi, rule.spike_mmhg, rule.spike_gap_min * 60.0,
+                            rule.running_median_n)
+
+
 def source_used(readings: Readings, rule: Rule) -> str:
     """For ``source="case"``: the source the rule uses for this case (``"art"`` or ``"cuff"``).
 
@@ -157,11 +181,11 @@ def source_used(readings: Readings, rule: Rule) -> str:
 def used_points(readings: Readings, ws: float, we: float, rule: Rule = RESEARCH_15):
     """The time points and values a rule uses, before carry-forward.
 
-    Readings are cleaned (``rule.lo`` to ``rule.hi``), restricted to the window by their exact
-    time and reduced to one value per time point. Returns a list of ``(t, v)`` array pairs:
+    Readings go through the rule's artifact handling (:func:`prepare`), are restricted to the
+    window by their exact time and reduced to one value per time point. Returns a list of ``(t, v)`` array pairs:
     one pair, or one per source for ``order="separate"``.
     """
-    r = in_window(clean(readings, rule.lo, rule.hi), ws, we)
+    r = in_window(prepare(readings, rule), ws, we)
     if len(r) == 0:
         return [(np.zeros(0), np.zeros(0))]
     if rule.source == "case":
@@ -275,7 +299,7 @@ def coverage_with_values(readings: Readings, ws: float, we: float, rule: Rule = 
         parts = [carry_segments(t, v, ws, we, carry_s) for t, v in pts]
         seg = parts[0] if len(parts) == 1 else max_overlay(parts)
         return seg, np.concatenate([v for _, v in pts])
-    r = in_window(clean(readings, rule.lo, rule.hi), ws, we)
+    r = in_window(prepare(readings, rule), ws, we)
     p = collapse(r, by_source=True, floor_minute=rule.floor_minute)
     art, cuff = p.source == ART, p.source == CUFF
     if rule.source == "case":
@@ -299,7 +323,7 @@ def coverage_with_values(readings: Readings, ws: float, we: float, rule: Rule = 
 def coverage(readings: Readings, ws: float, we: float, rule: Rule = RESEARCH_15) -> Segments:
     """Coverage of one case's window ``[ws, we]`` (seconds) under ``rule``.
 
-    Readings are cleaned (``rule.lo`` to ``rule.hi``), restricted to the window by their
+    Readings go through the rule's artifact handling, are restricted to the window by their
     exact time, reduced to one value per time point and then carried forward (with window
     medians first if ``rule.median_min`` is set).
     """

@@ -9,20 +9,26 @@ Main entry points
 make_readings, map_from_pressures   build the readings of one case
 Rule, RESEARCH_15, SPEC_5           computation rules
 coverage, exposure, classify        coverage, exposure measures and three-way classification
+compare_rules                       several rules on the same cases: shares and agreement
+drop_spikes, running_median         optional artifact handling (also available as Rule fields)
 minute_grid                         one value per minute, nan where nothing was recorded
 schedules, synth                    simulated recording schedules and synthetic traces
 """
 from . import schedules, synth
+from .compare import CLASSES, Comparison, cohen_kappa, compare_rules
 from .coverage import RESEARCH_15, SPEC_5, Rule, Segments, coverage, max_overlay
 from .exposure import FLAG, INDET, NOFLAG, Exposure, classify, exposure, summarize
 from .grid import minute_grid, observed_fraction
-from .readings import Readings, clean, collapse, make_readings, map_from_pressures
+from .readings import (Readings, clean, collapse, drop_spikes, filter_artifacts, make_readings,
+                       map_from_pressures, running_median)
 
-__version__ = "0.1.1"
+__version__ = "0.2.0"
 
 __all__ = [
     "Readings", "make_readings", "map_from_pressures", "clean", "collapse",
+    "drop_spikes", "running_median", "filter_artifacts",
     "Rule", "RESEARCH_15", "SPEC_5", "Segments", "coverage", "max_overlay",
     "Exposure", "exposure", "summarize", "classify", "FLAG", "NOFLAG", "INDET",
+    "compare_rules", "Comparison", "cohen_kappa", "CLASSES",
     "minute_grid", "observed_fraction", "schedules", "synth", "__version__",
 ]
