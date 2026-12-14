@@ -3,11 +3,30 @@
   "upload_type": "software",
   "description": "Python package that computes duration-threshold indicators of intraoperative hypotension under explicit computation rules (source selection, carry-forward limit, merging order, minute flooring, arterial window medians), reports uncovered time and classifies each case as flagged, not flagged or indeterminate. Contains no patient data; all examples and tests use synthetic data.",
   "creators": [
-    {"name": "Du, Haoyu"}
+    {
+      "name": "Du, Haoyu"
+    }
   ],
   "license": "MIT",
-  "keywords": ["intraoperative hypotension", "quality indicators", "missing data", "anesthesia", "blood pressure", "Python"],
+  "keywords": [
+    "intraoperative hypotension",
+    "quality indicators",
+    "missing data",
+    "anesthesia",
+    "blood pressure",
+    "Python"
+  ],
   "related_identifiers": [
-    {"identifier": "10.5281/zenodo.25007104", "relation": "references", "scheme": "doi"}
+    {
+      "identifier": "10.5281/zenodo.25007104",
+      "relation": "references",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "10.64898/2026.12.11.26370210",
+      "relation": "references",
+      "scheme": "doi",
+      "resource_type": "publication-preprint"
+    }
   ]
 }
