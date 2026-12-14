@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "iohbounds: intraoperative hypotension indicators from intermittent blood-pressure records"
+type: software
+authors:
+  - family-names: Du
+    given-names: Haoyu
+license: MIT
+repository-code: "https://github.com/DocDu-1101/iohbounds"
+version: 0.1.0.dev0
+keywords:
+  - intraoperative hypotension
+  - quality indicators
+  - missing data
+  - anesthesia

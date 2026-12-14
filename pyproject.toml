@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "iohbounds"
+version = "0.1.0.dev0"
+description = "Intraoperative hypotension indicators from intermittent blood-pressure records: computation rules and determinability"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "Haoyu Du" }]
+keywords = ["intraoperative hypotension", "quality indicators", "missing data", "anesthesia", "blood pressure"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: Medical Science Apps.",
+  "License :: OSI Approved :: MIT License",
+]
+dependencies = ["numpy>=1.24"]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.urls]
+Source = "https://github.com/DocDu-1101/iohbounds"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/iohbounds"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "src"]
+addopts = "-q --doctest-modules"
