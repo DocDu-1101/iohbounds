@@ -29,6 +29,23 @@ jobs:
           pip install -e ".[test]" ${{ matrix.numpy }}
       - name: Test
         run: pytest
+      - name: Command line on the synthetic example
+        run: |
+          iohbounds run examples/data/synthetic_readings.csv --windows examples/data/synthetic_windows.csv --out /tmp/results.csv
+          python -m iohbounds describe --rule SPEC_5 > /dev/null
+
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Test with line coverage
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[test]" pytest-cov
+          pytest --cov=iohbounds --cov-report=term
 
   crosscheck:
     runs-on: ubuntu-latest

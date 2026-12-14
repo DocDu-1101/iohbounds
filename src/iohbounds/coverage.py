@@ -39,7 +39,7 @@ a higher median is not carried at all.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 
 import numpy as np
 
@@ -88,6 +88,30 @@ class Rule:
                 raise ValueError("median_min must be positive")
             if self.source == "time" or self.order == "separate":
                 raise ValueError("median windows are defined for source 'case' or 'max' with order 'combine'")
+
+    def describe(self) -> str:
+        """A methods paragraph that states every choice of this rule (see :mod:`iohbounds.describe`)."""
+        from .describe import describe_rule
+        return describe_rule(self)
+
+    def to_dict(self) -> dict:
+        """The fields of the rule as a dictionary (for example to store it as JSON next to results).
+
+        >>> SPEC_5.to_dict()["carry_min"]
+        5.0
+        >>> Rule.from_dict(SPEC_5.to_dict()) == SPEC_5
+        True
+        """
+        return {f.name: getattr(self, f.name) for f in fields(self)}
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Rule":
+        """A rule from a dictionary of fields; unknown keys are an error."""
+        known = {f.name for f in fields(cls)}
+        unknown = sorted(set(d) - known)
+        if unknown:
+            raise ValueError(f"unknown rule fields: {unknown}")
+        return cls(**d)
 
 
 #: Research-style rule: one source per case, 15-minute carry-forward.

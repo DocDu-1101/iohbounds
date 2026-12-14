@@ -110,19 +110,20 @@ def clean(readings: Readings, lo: float = MAP_LO, hi: float = MAP_HI) -> Reading
 
 
 def _by_source(readings: Readings):
-    """Indices of each source's readings in time order (ties keep their input order)."""
+    """Indices of each source's readings in time order; readings at the same time are taken in
+    order of value, so that the result does not depend on the order of the input."""
     for src in SOURCES:
         idx = np.flatnonzero(readings.source == src)
         if idx.size:
-            yield idx[np.argsort(readings.t[idx], kind="stable")]
+            yield idx[np.lexsort((readings.value[idx], readings.t[idx]))]
 
 
 def drop_spikes(readings: Readings, max_jump: float, max_gap_s: float = 120.0) -> Readings:
     """Drop isolated spikes: readings that lie more than ``max_jump`` mmHg above both
     neighbours, or more than ``max_jump`` mmHg below both.
 
-    Neighbours are the previous and the next reading of the same source in time order, and
-    both must lie within ``max_gap_s`` seconds; the first and last reading of a source are
+    Neighbours are the previous and the next reading of the same source in time order
+    (readings at the same time in order of value), and both must lie within ``max_gap_s`` seconds; the first and last reading of a source are
     never spikes. All spikes are found on the input before any is dropped. A step change
     (a new level that persists) is not a spike.
 
@@ -147,8 +148,9 @@ def drop_spikes(readings: Readings, max_jump: float, max_gap_s: float = 120.0) -
 
 def running_median(readings: Readings, n: int) -> Readings:
     """Replace each value by the median of ``n`` consecutive readings of the same source
-    centred on it (``n`` odd), whatever the time between them. Near the first and last
-    reading the window shrinks symmetrically, so those two readings keep their values.
+    centred on it (``n`` odd), whatever the time between them (readings at the same time are
+    taken in order of value). Near the first and last reading the window shrinks
+    symmetrically, so those two readings keep their values.
 
     >>> r = make_readings([0, 60, 120, 180, 240, 300], [80, 80, 50, 80, 80, 50], source="art")
     >>> running_median(r, 3).value.tolist()

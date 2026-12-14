@@ -133,7 +133,33 @@ Agreement between two rules can treat indeterminate cases in three ways:
 `res.rows()` gives one dictionary per case and rule (all exposure fields and the class), ready
 for `pandas.DataFrame(res.rows())`; `res.to_csv("out.csv")` writes them to a file.
 
-## 6. Simulation: what a rule gets wrong
+## 6. Methods text and saving a rule
+
+A rule can write its own methods paragraph, and it can be stored as JSON next to the results
+and loaded again:
+
+```python
+>>> print(SPEC_5.describe())  # doctest: +NORMALIZE_WHITESPACE
+Readings with a missing mean arterial pressure (MAP) or a MAP outside 20 to 200 mmHg were
+removed as artifacts. Readings were used if their exact time lay within the time window, both
+ends included. Several readings of one source at the same time point were reduced to one
+value: the median of the directly recorded MAP values, or of the MAP values derived from
+systolic and diastolic pressure where none was recorded directly. At each time point, the
+higher of the arterial and cuff values was used. Each value counted from its time point until
+the next time point, for at most 5 minutes and never beyond the end of the window. Time
+covered by no value was counted as uncovered; no value was assumed there.
+>>> import json
+>>> text = json.dumps(SPEC_5.to_dict())
+>>> Rule.from_dict(json.loads(text)) == SPEC_5
+True
+
+```
+
+`iohbounds.describe_indicator(limit, theta)` adds the three-way classification in words. For
+tables with one row per reading and for the command line, see
+[command_line.md](command_line.md).
+
+## 7. Simulation: what a rule gets wrong
 
 Where the full trace is known, the class a rule assigns can be compared with the truth.
 `iohbounds.synth` generates synthetic minute-by-minute traces and `iohbounds.schedules` turns a

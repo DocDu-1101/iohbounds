@@ -17,6 +17,8 @@ Quality indicators and studies of intraoperative hypotension often use a duratio
 - **Exposure measures** (`exposure`): minutes below the threshold, uncovered minutes, minutes below a second threshold, area below the threshold, time-weighted average, episodes, lowest value.
 - **Three-way classification** (`classify`): flagged, not flagged, or indeterminate, without any assumption about the uncovered time.
 - **Rule comparison** (`compare_rules`): several rules on the same cases, with the share flagged, not flagged and indeterminate under each rule, cross-tabulations and Cohen's kappa between rules, and a per-case table (`rows`, `to_csv`) for further analysis.
+- **Your own data without code** (`iohbounds run`, `read_cases_csv`): a table with one row per reading (CSV; numeric times or ISO date-times; MAP, or systolic and diastolic pressure; any source labels) goes through every rule at once, with a summary, an agreement table and one output row per case and rule.
+- **Methods text** (`Rule.describe`, `iohbounds describe`): a paragraph that states every choice of a rule, written from the same object that does the computation; rules can be saved and reloaded as JSON (`Rule.to_dict`, `Rule.from_dict`).
 - **Simulation tools** (`iohbounds.schedules`, `iohbounds.synth`): synthetic MAP traces and recording schedules (fixed or random intervals, donor patterns) for studying computation rules where the full trace is known.
 
 The package contains no patient data. All examples and tests use synthetic readings.
@@ -44,7 +46,7 @@ print(e5.H, e5.U, e5.classify())          # 11.0 19.0 indeterminate
 
 The same record is flagged under one rule and undecidable under the other.
 
-The [tutorial](docs/tutorial.md) goes through every function with small made-up records; its examples are run by the test suite. A complete synthetic walk-through (traces, a cuff schedule, two rules compared with each other and with the truth) is in `examples/quickstart.py`.
+The [tutorial](docs/tutorial.md) goes through every function with small made-up records; its examples are run by the test suite. A complete synthetic walk-through (traces, a cuff schedule, two rules compared with each other and with the truth) is in `examples/quickstart.py`. Every public function is listed in the [API reference](docs/api.md).
 
 ## Comparing rules
 
@@ -59,6 +61,16 @@ res.agreement("research", "spec", "not_flagged")         # agreement and kappa, 
 res.to_csv("exposure_by_case_and_rule.csv")              # one row per case and rule
 ```
 
+## Your own data: the command line
+
+```console
+$ iohbounds run readings.csv --windows windows.csv --rule RESEARCH_15 --rule SPEC_5 --rule "SPEC_5:carry_min=10" --out results.csv
+$ iohbounds describe --rule SPEC_5          # methods text of the rule and of the indicator
+$ iohbounds rules                           # predefined rules and every field of a rule
+```
+
+`readings.csv` has one row per reading (`case`, `time`, `source`, `map`; optional `sbp`, `dbp`, `direct`), `windows.csv` one row per case (`case`, `start`, `end`). The guide [docs/command_line.md](docs/command_line.md) explains the columns and options and runs the synthetic example files in `examples/data/`.
+
 ## Speed
 
 `benchmarks/benchmark.py` times the computation on synthetic cases of 90 to 360 minutes. In one Python process on a 2.3 GHz Intel Xeon cloud processor (Python 3.13, NumPy 2.5), a case with an arterial line (a reading per minute plus a cuff reading every 5 minutes, 266 readings on average) took about 2 to 4.5 ms per rule over three runs (the upper end with five-minute medians) and a cuff-only case 0.6 to 1.7 ms, so 50,000 cases take a few minutes per rule.
@@ -69,9 +81,9 @@ res.to_csv("exposure_by_case_and_rule.csv")              # one row per case and 
 pytest
 ```
 
-The tests include hand-worked cases with their arithmetic written next to the expected values, and the examples in the docstrings and in `docs/tutorial.md`.
+The tests include hand-worked cases with their arithmetic written next to the expected values, property checks on random synthetic records (results do not depend on the order of the readings or on the time origin; a longer carry-forward never adds uncovered time), tests of the table reader and the command line, and the examples in the docstrings and in `docs/`.
 
-`validation/crosscheck_r.py` compares the computation rules with the R implementation used in the first author's study on random synthetic cases (21 rule configurations; needs R with `data.table`). See `validation/README.md`.
+`validation/crosscheck_r.py` compares the computation rules with the R implementation used in the author's earlier study on random synthetic cases (21 rule configurations; needs R with `data.table`). See `validation/README.md`.
 
 ## Citation and related work
 

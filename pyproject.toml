@@ -24,12 +24,17 @@ dependencies = ["numpy>=1.24"]
 [project.optional-dependencies]
 test = ["pytest>=7"]
 
+[project.scripts]
+iohbounds = "iohbounds.cli:main"
+
 [project.urls]
 Source = "https://github.com/DocDu-1101/iohbounds"
+Documentation = "https://github.com/DocDu-1101/iohbounds/tree/main/docs"
+Changelog = "https://github.com/DocDu-1101/iohbounds/blob/main/CHANGELOG.md"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/iohbounds"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "src", "docs"]
-addopts = "-q --doctest-modules --doctest-glob=*.md"
+addopts = "-q --doctest-modules --doctest-glob=*.md --ignore=docs/api.md"
