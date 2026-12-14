@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-14
+
+First release.
+
 ### Added
 - Readings, cleaning (20-200 mmHg) and one value per time point (direct MAP preferred, then median).
 - Computation rules: source (`case`, `time`, `max`), carry-forward limit, merging order, minute flooring, five-minute (or other) arterial window medians with phase.

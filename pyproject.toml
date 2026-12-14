@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "iohbounds"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Intraoperative hypotension indicators from intermittent blood-pressure records: computation rules and determinability"
 readme = "README.md"
 license = "MIT"

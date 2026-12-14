@@ -7,7 +7,7 @@ authors:
     given-names: Haoyu
 license: MIT
 repository-code: "https://github.com/DocDu-1101/iohbounds"
-version: 0.1.0.dev0
+version: 0.1.0
 keywords:
   - intraoperative hypotension
   - quality indicators

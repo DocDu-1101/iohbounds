@@ -2,7 +2,7 @@
 
 Intraoperative hypotension indicators from intermittent blood-pressure records: computation rules and determinability.
 
-> Status: under development (version 0.1, not yet released). The interface may still change.
+> Status: version 0.1.0, an early release. The interface may still change before 1.0.
 
 ## Why
 
@@ -20,7 +20,7 @@ The package contains no patient data. All examples and tests use synthetic readi
 ## Install
 
 ```bash
-pip install iohbounds            # once released
+pip install iohbounds
 pip install -e ".[test]"         # from a clone, with the test dependencies
 ```
 
