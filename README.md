@@ -61,7 +61,7 @@ res.to_csv("exposure_by_case_and_rule.csv")              # one row per case and 
 
 ## Speed
 
-`benchmarks/benchmark.py` times the computation on synthetic cases of 90 to 360 minutes. In one Python process on a 2.3 GHz Intel Xeon cloud processor (Python 3.13, NumPy 2.5), a case with an arterial line (a reading per minute plus a cuff reading every 5 minutes, 266 readings on average) took 2 to 4 ms per rule and a cuff-only case 0.6 to 1.6 ms, so 50,000 cases take a few minutes per rule.
+`benchmarks/benchmark.py` times the computation on synthetic cases of 90 to 360 minutes. In one Python process on a 2.3 GHz Intel Xeon cloud processor (Python 3.13, NumPy 2.5), a case with an arterial line (a reading per minute plus a cuff reading every 5 minutes, 266 readings on average) took about 2 to 4.5 ms per rule over three runs (the upper end with five-minute medians) and a cuff-only case 0.6 to 1.7 ms, so 50,000 cases take a few minutes per rule.
 
 ## Testing and validation
 
