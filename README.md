@@ -4,7 +4,7 @@
 
 Intraoperative hypotension indicators from intermittent blood-pressure records: computation rules and determinability.
 
-> Status: version 0.2.0, an early release. The interface may still change before 1.0.
+> Status: version 0.3.0, an early release. The interface may still change before 1.0.
 
 ## Why
 
@@ -16,10 +16,12 @@ Quality indicators and studies of intraoperative hypotension often use a duratio
 - **Artifact handling** as part of the rule: a plausible range (20 to 200 mmHg by default) and, optionally, removal of isolated spikes and a running median over a chosen number of readings.
 - **Exposure measures** (`exposure`): minutes below the threshold, uncovered minutes, minutes below a second threshold, area below the threshold, time-weighted average, episodes, lowest value.
 - **Three-way classification** (`classify`): flagged, not flagged, or indeterminate, without any assumption about the uncovered time.
+- **Bounds under stated assumptions** (`Assumption`, `compare_assumptions`, `iohbounds bounds`): the exact range of minutes below the threshold when the pressure in unrecorded minutes changes by at most a stated rate (level 2), optionally with a tolerance on each reading; level 3 (a probability under a random-walk or mean-reverting bridge) and exact whole-record bounds for any per-minute indicator are in `iohbounds.ladder` and `iohbounds.exact`.
+- **Calibration** (`crc_choose`): a rate, or another parameter, chosen by conformal risk control on cases whose full trace is known, so that the expected error on new, exchangeable cases is at most a chosen level.
 - **Rule comparison** (`compare_rules`): several rules on the same cases, with the share flagged, not flagged and indeterminate under each rule, cross-tabulations and Cohen's kappa between rules, and a per-case table (`rows`, `to_csv`) for further analysis.
 - **Your own data without code** (`iohbounds run`, `read_cases_csv`): a table with one row per reading (CSV; numeric times or ISO date-times; MAP, or systolic and diastolic pressure; any source labels) goes through every rule at once, with a summary, an agreement table and one output row per case and rule.
 - **Methods text** (`Rule.describe`, `iohbounds describe`): a paragraph that states every choice of a rule, written from the same object that does the computation; rules can be saved and reloaded as JSON (`Rule.to_dict`, `Rule.from_dict`).
-- **Simulation tools** (`iohbounds.schedules`, `iohbounds.synth`): synthetic MAP traces and recording schedules (fixed or random intervals, donor patterns) for studying computation rules where the full trace is known.
+- **Simulation tools** (`iohbounds.schedules`, `iohbounds.synth`): synthetic MAP traces and recording schedules (fixed or random intervals, donor patterns, margin-based adaptive cuff schedules) for studying computation rules where the full trace is known.
 
 The package contains no patient data. All examples and tests use synthetic readings.
 
@@ -85,11 +87,15 @@ The tests include hand-worked cases with their arithmetic written next to the ex
 
 `validation/crosscheck_r.py` compares the computation rules with the R implementation used in the author's earlier study on random synthetic cases (21 rule configurations; needs R with `data.table`). See `validation/README.md`.
 
+`validation/crosscheck_paper2.py` compares the assumption ladder, exact bounds, calibration and margin schedule with the published code of the companion study (https://doi.org/10.5281/zenodo.25218256) on random synthetic records (needs SciPy). See `validation/README.md`.
+
 ## Citation and related work
 
 To cite the software, use the Zenodo archive: https://doi.org/10.5281/zenodo.25194832 (GitHub's "Cite this repository" button reads `CITATION.cff`).
 
 The computation rules follow the author's earlier study of how computation rules and record coverage change a 15-minute hypotension indicator (Du H, Sun C, medRxiv 2026, https://doi.org/10.64898/2026.12.11.26370210; preprint). The analysis code of that study is archived at https://doi.org/10.5281/zenodo.25007104.
+
+The assumption levels, exact bounds, calibration by conformal risk control and margin-based schedules implement the methods of the author's study of what intermittent records can decide (Du H, Sun C, medRxiv 2026, https://doi.org/10.64898/2026.12.17.26370726; preprint). The analysis code of that study is archived at https://doi.org/10.5281/zenodo.25218256; `validation/crosscheck_paper2.py` compares it with this package.
 
 ## License
 

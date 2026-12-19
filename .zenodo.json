@@ -1,7 +1,7 @@
 {
   "title": "iohbounds: intraoperative hypotension indicators from intermittent blood-pressure records",
   "upload_type": "software",
-  "description": "Python package that computes duration-threshold indicators of intraoperative hypotension under explicit computation rules (artifact handling, source selection, carry-forward limit, merging order, minute flooring, arterial window medians), reports uncovered time, classifies each case as flagged, not flagged or indeterminate, and compares rules on the same cases (shares, cross-tables and Cohen's kappa). A rule writes its own methods paragraph and can be saved as JSON; the command-line tool runs rules on a CSV table with one row per reading. Contains no patient data; all examples and tests use synthetic data.",
+  "description": "Python package that computes duration-threshold indicators of intraoperative hypotension under explicit computation rules (artifact handling, source selection, carry-forward limit, merging order, minute flooring, arterial window medians), reports uncovered time, classifies each case as flagged, not flagged or indeterminate, gives exact bounds under stated assumptions about the unrecorded time (a largest rate of change, a tolerance on each reading) with parameters chosen by conformal risk control, and compares rules on the same cases (shares, cross-tables and Cohen's kappa). A rule writes its own methods paragraph and can be saved as JSON; the command-line tool runs rules on a CSV table with one row per reading. Contains no patient data; all examples and tests use synthetic data.",
   "creators": [
     {
       "name": "Du, Haoyu",
@@ -29,6 +29,17 @@
       "relation": "references",
       "scheme": "doi",
       "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "10.64898/2026.12.17.26370726",
+      "relation": "references",
+      "scheme": "doi",
+      "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "10.5281/zenodo.25218256",
+      "relation": "references",
+      "scheme": "doi"
     }
   ]
 }

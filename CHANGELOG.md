@@ -4,6 +4,23 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-19
+
+Results under the existing rules do not change.
+
+### Added
+- Bounds under stated assumptions about the unrecorded minutes: `Assumption` (level 1: no assumption, optionally after a carry-forward; level 2: at most `r` mmHg per minute, optionally with a tolerance `delta` on each reading), `bounds`, `Bounds` and `compare_assumptions`, which returns the same kind of comparison as `compare_rules`; `Assumption.describe` writes the methods paragraph.
+- Command `iohbounds bounds` (`--carry`, `--rate`, `--delta`, `--use art|cuff`): shares, agreement and one row per case and assumption.
+- `iohbounds.ladder`: level 1 to 3 bounds and decisions on a minute grid (exact level-2 bounds with per-gap rate relaxation; level 3 as a probability under a random-walk or mean-reverting bridge).
+- `iohbounds.exact`: exact whole-record bounds for any per-minute indicator by dynamic programming, interval propagation, and two-pass envelopes with a reading tolerance.
+- `crc_choose`: parameter choice by conformal risk control.
+- `schedules.margin_schedule`: margin-based adaptive cuff schedule.
+- Tutorial section 8 (bounds and calibration).
+- `validation/crosscheck_paper2.py`: compares these modules with the published code of the companion study on synthetic records (3,000 records, 156,349 comparisons, no difference).
+
+### Changed
+- `Comparison.format_summary` takes the name of its first column; `Comparison.rows` and `to_csv` use the fields of whatever the comparison holds (exposures or bounds).
+
 ## [0.2.0] - 2026-12-15
 
 Results under the existing rules do not change: the new options are off by default, and the cross-check against the R implementation (600 synthetic cases, 21 rule configurations, 75,600 values) shows no difference.

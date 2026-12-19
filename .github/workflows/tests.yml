@@ -33,6 +33,7 @@ jobs:
         run: |
           iohbounds run examples/data/synthetic_readings.csv --windows examples/data/synthetic_windows.csv --out results.csv
           python -m iohbounds describe --rule SPEC_5
+          iohbounds bounds examples/data/synthetic_readings.csv --windows examples/data/synthetic_windows.csv --use cuff --carry 5 --rate 2
 
   other-systems:
     runs-on: ${{ matrix.os }}
@@ -55,6 +56,7 @@ jobs:
         run: |
           iohbounds run examples/data/synthetic_readings.csv --windows examples/data/synthetic_windows.csv --out results.csv
           python -m iohbounds describe --rule SPEC_5
+          iohbounds bounds examples/data/synthetic_readings.csv --windows examples/data/synthetic_windows.csv --use cuff --carry 5 --rate 2
 
   coverage:
     runs-on: ubuntu-latest

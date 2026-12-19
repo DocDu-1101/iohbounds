@@ -180,3 +180,66 @@ True
 
 `examples/quickstart.py` does this for 1,000 synthetic cases with irregular cuff intervals and
 reports, per rule, the share of cases flagged, indeterminate and decided but wrong.
+
+## 8. Bounds under stated assumptions
+
+The three-way class of sections 2 to 5 assumes nothing about uncovered time. An assumption
+about how fast the pressure can change narrows the range of possible minutes below the
+threshold, and may decide cases that the record alone cannot. `iohbounds.assumptions` states
+such an assumption as an object (level 1: no assumption, optionally after a carry-forward;
+level 2: at most `r` mmHg per minute in unrecorded minutes) and works on the same cases as
+`compare_rules`. Each case is first reduced to one value per minute.
+
+```python
+>>> from iohbounds import Assumption, bounds, compare_assumptions
+>>> r3 = make_readings([0, 600, 1200], [60, 60, 60], source="cuff")   # 0, 10 and 20 min
+>>> bounds(r3, 0, 1260, Assumption(level=1))
+Bounds(H_min=3, H_max=21, minutes=21, recorded=3, relaxed=0)
+>>> b = bounds(r3, 0, 1260, Assumption(level=2, r=1))
+>>> b.H_min, b.H_max, b.classify()
+(19, 21, 'flagged')
+
+```
+
+With no assumption the 18 unrecorded minutes may or may not be low, so the case is
+indeterminate. If MAP changes by at most 1 mmHg per minute, a minute can only reach 65 mmHg
+5 minutes after a reading of 60, so at least 19 of the 21 minutes are low. The bounds are
+exact: both ends are reached by pressure courses that obey the assumption. Where two readings
+need a faster change than `r`, that gap's rate is raised just enough (counted in `relaxed`).
+`Assumption.describe()` writes the methods paragraph, and `compare_assumptions` returns the
+same kind of comparison as `compare_rules` (shares, cross-tabulations, kappa, one row per
+case). On the command line: `iohbounds bounds readings.csv --windows windows.csv --carry 5
+--rate 2`.
+
+A faster rate is a weaker assumption and decides fewer cases; a slower one decides more but
+can be wrong. `crc_choose` picks the rate by conformal risk control: on calibration cases
+whose full trace is known, the loss of each case at each rate (here 1 for a wrong decision,
+0 for a right or indeterminate one) must not increase along the grid, and the chosen rate is
+the first whose adjusted mean loss is at most `alpha`. For a new case exchangeable with the
+calibration cases, the expected loss is then at most `alpha`. The minute-grid functions of
+`iohbounds.ladder` are used directly here because the traces are already minute grids:
+
+```python
+>>> from iohbounds import crc_choose, ladder
+>>> rng = np.random.default_rng(7)
+>>> rates = [0.5, 1, 2, 3, 4, 6, 8, 12, 200]
+>>> loss = []
+>>> for _ in range(300):
+...     x = synth.synthetic_case(rng)                       # full trace (the truth)
+...     v = schedules.random_intervals(x, rng)              # what an irregular cuff records
+...     truth = 1 if np.sum(x < 65) > 15 else -1            # +1 flagged, -1 not flagged
+...     row = []
+...     for rate in rates:
+...         d = ladder.decide(*ladder.level2_bounds(v, rate)[:2])   # 0 = indeterminate
+...         row.append(int(d != 0 and d != truth))
+...     loss.append(row)
+>>> crc_choose(np.array(loss), np.array(rates), alpha=0.05), crc_choose(np.array(loss), np.array(rates), alpha=0.02)
+(0.5, 2.0)
+
+```
+
+The guarantee holds only when calibration and new cases are exchangeable, for example cases
+of the same hospital and monitoring practice; it does not require the rate assumption to be
+true. `iohbounds.ladder` also has a level 3 (a probability of being flagged under a random-walk
+or mean-reverting bridge) and `iohbounds.exact` exact whole-record bounds for any per-minute
+indicator, such as time outside a target range; see the [API reference](api.md).

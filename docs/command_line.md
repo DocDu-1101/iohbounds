@@ -39,7 +39,7 @@ another delimiter with `--delimiter ";"`.
 ```console
 $ iohbounds run examples/data/synthetic_readings.csv --windows examples/data/synthetic_windows.csv \
     --rule RESEARCH_15 --rule SPEC_5 --rule "SPEC_5:carry_min=10" --out results.csv
-iohbounds 0.2.0: 12 cases, 3 rule(s); indicator: more than 15 minutes below 65 mmHg
+iohbounds 0.3.0: 12 cases, 3 rule(s); indicator: more than 15 minutes below 65 mmHg
 
 rule                      n   flagged  not flagged  indeterminate
 RESEARCH_15              12     41.7%        58.3%           0.0%
@@ -68,6 +68,51 @@ the specification's rule.
 
 The indicator is set with `--limit` (minutes), `--theta` (mmHg) and `--at-least` ("at least"
 instead of "more than" the limit).
+
+## Bounds under stated assumptions
+
+`iohbounds bounds` reads the same files and asks a different question: which cases can the
+record decide if one states an assumption about the unrecorded minutes? Each case is reduced
+to one value per minute; level 1 assumes nothing (with `--carry`, after a carry-forward of at
+most that many minutes), and level 2 assumes that the pressure changes by at most `--rate`
+mmHg per minute between readings (with `--delta`, each reading is only known to within that
+many mmHg). `--use cuff` builds the minute grid from the cuff readings alone, as for a patient
+without an arterial line.
+
+```console
+$ iohbounds bounds examples/data/synthetic_readings.csv --windows examples/data/synthetic_windows.csv \
+    --use cuff --carry 5 --rate 2 --rate 4 --out bounds.csv
+iohbounds 0.3.0: 12 cases, 4 assumption(s); indicator: more than 15 minutes below 65 mmHg
+minute grid from cuff readings only; r in mmHg per minute
+
+assumption                 n   flagged  not flagged  indeterminate
+level 1                   12     25.0%         0.0%          75.0%
+level 1, carry 5 min      12     41.7%         8.3%          50.0%
+level 2, r = 2            12     33.3%        58.3%           8.3%
+level 2, r = 4            12     33.3%        33.3%          33.3%
+
+agreement                                    n    same   kappa   same*  kappa*
+level 1 vs level 1, carry 5 min             12   75.0%   0.520   83.3%   0.636
+level 1 vs level 2, r = 2                   12   33.3%   0.220   91.7%   0.800
+level 1 vs level 2, r = 4                   12   58.3%   0.375   91.7%   0.800
+level 1, carry 5 min vs level 2, r = 2      12   33.3%   0.135   91.7%   0.824
+level 1, carry 5 min vs level 2, r = 4      12   50.0%   0.250   91.7%   0.824
+level 2, r = 2 vs level 2, r = 4            12   75.0%   0.625  100.0%   1.000
+same: cases in the same class; kappa: Cohen's kappa;
+indeterminate as a class of its own, or (*) counted as not flagged
+
+wrote bounds.csv (one row per case and assumption)
+```
+
+`bounds.csv` has one row per case and assumption: the smallest and largest possible minutes
+below the threshold (`H_min`, `H_max`), the window length and recorded minutes in whole
+minutes, the number of gaps whose readings needed a faster change than the rate (`relaxed`),
+and the class. A slower rate is a stronger assumption and decides more cases. The two levels
+are not nested: a carry-forward assumes no change for a few minutes, a rate allows some
+change in every gap. In this example one case flagged after the 5-minute carry-forward is not
+flagged under a rate of 2 mmHg per minute, and one case not flagged after the carry-forward is
+undecided under that rate. `--methods` prints the methods paragraph of each
+assumption; the tutorial shows how to choose the rate with a guarantee on the error.
 
 ## Writing a rule
 

@@ -147,9 +147,17 @@ class Comparison:
         return {"n": n, "agreement": float(np.trace(t) / n) if n else float("nan"),
                 "kappa": cohen_kappa(t), "indeterminate": indeterminate}
 
+    def _fields(self) -> list:
+        first = next((e for row in self.exposures for e in row), None)
+        return [f.name for f in fields(first if first is not None else Exposure)]
+
     def rows(self) -> list:
-        """One dictionary per case and rule: case id, rule name, every exposure field and the class."""
-        names = [f.name for f in fields(Exposure)]
+        """One dictionary per case and rule: case id, rule name, every exposure field and the class.
+
+        For a comparison of assumptions (:func:`~iohbounds.assumptions.compare_assumptions`)
+        the fields are those of :class:`~iohbounds.assumptions.Bounds`.
+        """
+        names = self._fields()
         out = []
         for j, rname in enumerate(self.rule_names):
             for i, cid in enumerate(self.case_ids):
@@ -163,17 +171,17 @@ class Comparison:
     def to_csv(self, path) -> None:
         """Write :meth:`rows` to a CSV file."""
         rows = self.rows()
-        cols = ["case", "rule"] + [f.name for f in fields(Exposure)] + ["class"]
+        cols = ["case", "rule"] + self._fields() + ["class"]
         with open(path, "w", newline="", encoding="utf-8") as fh:
             w = csv.DictWriter(fh, fieldnames=cols)
             w.writeheader()
             w.writerows(rows)
 
-    def format_summary(self) -> str:
-        """The summary as a plain-text table (percentages of all cases)."""
+    def format_summary(self, header: str = "rule") -> str:
+        """The summary as a plain-text table (percentages of all cases); ``header`` names the first column."""
         s = self.summary()
-        width = max([len("rule")] + [len(r["rule"]) for r in s])
-        lines = [f"{'rule':<{width}}  {'n':>6}  {'flagged':>8}  {'not flagged':>11}  {'indeterminate':>13}"]
+        width = max([len(header)] + [len(r["rule"]) for r in s])
+        lines = [f"{header:<{width}}  {'n':>6}  {'flagged':>8}  {'not flagged':>11}  {'indeterminate':>13}"]
         for r in s:
             lines.append(f"{r['rule']:<{width}}  {r['n']:>6}  {r['flagged_share']:>8.1%}  "
                          f"{r['not_flagged_share']:>11.1%}  {r['indeterminate_share']:>13.1%}")

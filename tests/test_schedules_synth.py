@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from iohbounds import exposure, schedules as S, synth
+from iohbounds import exposure, ladder as L, schedules as S, synth
 from iohbounds.coverage import Rule
 
 nan = np.nan
@@ -53,6 +53,39 @@ def test_donor_pattern():
     x = np.arange(60.0, 70.0)
     v = S.donor_pattern(x, [0, 3, 6, 12], shift=1)
     assert list(np.flatnonzero(~np.isnan(v))) == [2, 5]
+
+
+def test_margin_schedule_keeps_count_exact_under_its_rate():
+    """Under the margin rule, level 2 at r = r_p decides every case exactly (no
+    possibly-low unrecorded minute) when the trace obeys the rate bound."""
+    rng = np.random.default_rng(11)
+    r_p = 3.0
+    for _ in range(100):
+        steps = rng.uniform(-r_p, r_p, 150)
+        x = np.round(np.clip(72 + np.cumsum(steps), 40, 110))
+        # rounding can create steps up to r_p + 1; use the integer rate bound accordingly
+        v = S.margin_schedule(x, r_p + 1)
+        hmin, hmax = L.level2_bounds(v, r_p + 1)[:2]
+        true_low = int(np.sum(x < L.THETA))
+        assert hmin <= true_low <= hmax
+        assert hmax - hmin <= int(np.sum(np.isnan(v[-5:])))  # only the tail can stay open
+
+
+def test_margin_schedule_rules():
+    x = np.full(40, 80.0)
+    v = S.margin_schedule(x, 3.0)  # (80 - 65) / 3 = 5 -> next after 6, clipped to 5
+    assert list(np.flatnonzero(~np.isnan(v))) == list(range(0, 40, 5))
+    x = np.full(40, 60.0)
+    assert np.all(~np.isnan(S.margin_schedule(x, 3.0)))  # below theta: every minute
+    v = S.margin_schedule(x, 3.0, slack=True)  # flagged after 16 low readings -> every 5 min
+    kept = np.flatnonzero(~np.isnan(v))
+    assert list(kept[:16]) == list(range(16)) and np.all(np.diff(kept[15:]) == 5)
+    with pytest.raises(ValueError):
+        S.margin_schedule(x, 0)
+    with pytest.raises(ValueError):
+        S.margin_schedule(x, 3.0, noise=2.0)
+    v = S.margin_schedule(np.full(30, 80.0), 3.0, noise=2.0, rng=np.random.default_rng(0))
+    assert np.all(v[~np.isnan(v)] == np.round(v[~np.isnan(v)]))
 
 
 def test_minutes_to_readings_round_trip_through_exposure():

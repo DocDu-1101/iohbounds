@@ -1,8 +1,9 @@
 """Minute grids: one value per minute of the window, ``nan`` where nothing was recorded.
 
 A grid holds what was *recorded* in each minute; it does not carry values forward.
-Carry-forward is a computation rule (:mod:`iohbounds.coverage`). Minute grids are the input
-of minute-level analyses and the output of the simulated schedules in
+Carry-forward is a computation rule (:mod:`iohbounds.coverage`) or, on the assumption ladder
+(:mod:`iohbounds.ladder`), level 1 with ``carry > 1``. Minute grids are the input of the
+ladder and of :mod:`iohbounds.exact`, and the output of the simulated schedules in
 :mod:`iohbounds.schedules`.
 """
 from __future__ import annotations

@@ -1,6 +1,6 @@
 # API reference
 
-iohbounds 0.2.0. This page is written from the docstrings by `tools/make_api_docs.py`, and a test checks that it is current. The examples in it are run by the test suite from the modules themselves. Everything listed under `iohbounds.<module>` that also appears in `iohbounds.__all__` can be imported from `iohbounds` directly.
+iohbounds 0.3.0. This page is written from the docstrings by `tools/make_api_docs.py`, and a test checks that it is current. The examples in it are run by the test suite from the modules themselves. Everything listed under `iohbounds.<module>` that also appears in `iohbounds.__all__` can be imported from `iohbounds` directly.
 
 ## Modules
 
@@ -11,6 +11,10 @@ iohbounds 0.2.0. This page is written from the docstrings by `tools/make_api_doc
 - [`iohbounds.describe`](#iohboundsdescribe)
 - [`iohbounds.tables`](#iohboundstables)
 - [`iohbounds.grid`](#iohboundsgrid)
+- [`iohbounds.assumptions`](#iohboundsassumptions)
+- [`iohbounds.ladder`](#iohboundsladder)
+- [`iohbounds.exact`](#iohboundsexact)
+- [`iohbounds.calibrate`](#iohboundscalibrate)
 - [`iohbounds.schedules`](#iohboundsschedules)
 - [`iohbounds.synth`](#iohboundssynth)
 - [`iohbounds.cli`](#iohboundscli)
@@ -411,13 +415,16 @@ documentation). Returns a dictionary with `n` (cases compared), `agreement` and 
 
 One dictionary per case and rule: case id, rule name, every exposure field and the class.
 
+For a comparison of assumptions (`compare_assumptions`)
+the fields are those of `Bounds`.
+
 #### `Comparison.to_csv(path)`
 
 Write `rows` to a CSV file.
 
-#### `Comparison.format_summary()`
+#### `Comparison.format_summary(header='rule')`
 
-The summary as a plain-text table (percentages of all cases).
+The summary as a plain-text table (percentages of all cases); `header` names the first column.
 
 ### `cohen_kappa(table)`
 
@@ -562,8 +569,9 @@ Strings read as a missing value (compared in lower case, after stripping blanks)
 Minute grids: one value per minute of the window, `nan` where nothing was recorded.
 
 A grid holds what was *recorded* in each minute; it does not carry values forward.
-Carry-forward is a computation rule (`iohbounds.coverage`). Minute grids are the input
-of minute-level analyses and the output of the simulated schedules in
+Carry-forward is a computation rule (`iohbounds.coverage`) or, on the assumption ladder
+(`iohbounds.ladder`), level 1 with `carry > 1`. Minute grids are the input of the
+ladder and of `iohbounds.exact`, and the output of the simulated schedules in
 `iohbounds.schedules`.
 
 ### `minute_grid(readings, ws, we, source=None, lo=20.0, hi=200.0)`
@@ -585,12 +593,365 @@ The grid has `ceil((we - ws) / 60)` minutes.
 
 Share of minutes of a grid that hold a recorded value.
 
+## iohbounds.assumptions
+
+Bounds under stated assumptions about the unrecorded time, for many cases at once.
+
+`iohbounds.ladder` works on one minute grid at a time. This module states an assumption
+as an object, applies it to cases given as readings and windows (the same cases that
+`compare_rules` takes) and compares several assumptions on the same
+cases:
+
+* **Level 1** (`Assumption(level=1, carry=c)`): no assumption about unrecorded minutes,
+  optionally after carrying each recorded value forward for up to `c` minutes (a
+  specification-style rule).
+* **Level 2** (`Assumption(level=2, r=r, delta=d)`): mean arterial pressure (MAP) changes by
+  at most `r` mmHg per minute in unrecorded minutes and stays within 20 to 200 mmHg; each
+  reading is exact (`d = 0`) or known to within `+/- d` mmHg.
+
+Each case is first reduced to a minute grid (`minute_grid`: the median
+of the readings in each minute of the window, direct MAP preferred). Under the assumption,
+the number of minutes below `theta` lies between `H_min` and `H_max`; the case is
+flagged when even `H_min` exceeds the limit, not flagged when even `H_max` does not, and
+indeterminate otherwise. The level-2 bounds are exact: both ends are reached by pressure
+courses that obey the assumption.
+
+How a rate `r` can be chosen with a guarantee on the error is described in
+`iohbounds.calibrate`.
+
+### class `Assumption`
+
+An assumption about the unrecorded minutes (see the module documentation).
+
+**level** is 1 or 2. **carry** (level 1) is the carry-forward limit in minutes, 0 for
+none. **r** (level 2) is the largest change in mmHg per minute; **delta** (level 2) the
+tolerance of each reading in mmHg. **source** restricts the readings to `"art"` or
+`"cuff"` (`None`: both). **name** labels the assumption in tables.
+
+```python
+>>> Assumption(level=2, r=3).label
+'level 2, r = 3'
+```
+
+Fields: `level` = `1`, `carry` = `0`, `r` = `None`, `delta` = `0.0`, `source` = `None`, `name` = `''`.
+
+#### `Assumption.label`
+
+`name` if given, else a short description such as `"level 2, r = 3"`.
+
+#### `Assumption.describe(limit=15.0, theta=65.0, strict=True)`
+
+A methods paragraph for this assumption and the indicator.
+
+```python
+>>> print(Assumption(level=2, r=3).describe())  # doctest: +NORMALIZE_WHITESPACE
+Readings were reduced to one value per minute of the window (the median of the readings
+in that minute, using directly measured MAP where available), from both arterial and
+cuff readings. Unrecorded minutes were bounded by assuming that MAP changed by at most 3
+mmHg per minute and stayed between 20 and 200 mmHg; where two readings needed a faster
+change, the rate of that gap was raised to the smallest value that allowed it. Readings
+were taken as exact. A case was flagged when every pressure course allowed by the record
+and the assumption had more than 15 minutes with MAP below 65 mmHg, not flagged when none
+had, and indeterminate otherwise.
+```
+
+### class `Bounds`
+
+Range of the minutes below the threshold that a record and an assumption allow.
+
+**H_min**, **H_max**: smallest and largest possible number of minutes below `theta`;
+**minutes**: length of the window in whole minutes; **recorded**: minutes with a reading;
+**relaxed**: gaps whose readings needed a faster change than `r` (level 2 with exact
+readings; otherwise 0).
+
+Fields: `H_min`, `H_max`, `minutes`, `recorded`, `relaxed` = `0`.
+
+#### `Bounds.classify(limit=15.0, strict=True)`
+
+`"flagged"`, `"not flagged"` or `"indeterminate"`.
+
+```python
+>>> Bounds(16, 30, 60, 40).classify(), Bounds(3, 15, 60, 40).classify(), Bounds(10, 20, 60, 40).classify()
+('flagged', 'not flagged', 'indeterminate')
+```
+
+### `bounds(readings, ws, we, assumption, theta=65.0)`
+
+Bounds of one case (readings in a window `[ws, we)` in seconds) under an assumption.
+
+```python
+>>> from iohbounds import make_readings
+>>> r = make_readings([0, 600], [75, 75], source="cuff")      # readings at 0 and 10 min
+>>> bounds(r, 0, 660, Assumption(level=1))
+Bounds(H_min=0, H_max=9, minutes=11, recorded=2, relaxed=0)
+>>> bounds(r, 0, 660, Assumption(level=2, r=3))
+Bounds(H_min=0, H_max=3, minutes=11, recorded=2, relaxed=0)
+```
+
+### `compare_assumptions(cases, assumptions, limit=15.0, strict=True, theta=65.0)`
+
+Bounds and three-way class of every case under every assumption.
+
+`cases` as in `compare_rules`; `assumptions` a dictionary
+`{name: Assumption}` or a sequence of assumptions (named by their `label`). The result
+is a `Comparison`, so shares, cross-tabulations, Cohen's kappa
+and the per-case table work as for rules (its `exposures` hold `Bounds`).
+
+```python
+>>> from iohbounds import make_readings
+>>> cases = {"a": (make_readings([0, 600, 1200], [60, 60, 60], source="cuff"), 0, 1260)}
+>>> res = compare_assumptions(cases, [Assumption(level=1), Assumption(level=2, r=1)])
+>>> [(s["rule"], s["flagged"], s["indeterminate"]) for s in res.summary()]
+[('level 1', 0, 1), ('level 2, r = 1', 1, 0)]
+>>> [(row["rule"], row["H_min"], row["H_max"]) for row in res.rows()]
+[('level 1', 3, 21), ('level 2, r = 1', 19, 21)]
+```
+
+## iohbounds.ladder
+
+The assumption ladder: what a gappy record can say about a duration-threshold indicator.
+
+A case is a minute grid (see `iohbounds.grid`): one MAP value per minute of the window,
+`nan` where nothing was recorded. The indicator is "more than `limit` minutes with MAP
+below `theta`". Each rung of the ladder adds one stated assumption about the unrecorded
+minutes and returns the range of the number of low minutes that the record and the
+assumption allow:
+
+* **Level 1** - no assumption (or, optionally, a specification's carry-forward). The range
+  runs from the recorded low minutes to that plus every unrecorded minute.
+* **Level 2** - the pressure changes by at most `r` mmHg per minute in the unrecorded
+  minutes and stays within `[lo, hi]`. The bounds are exact (sharp) on the grid: both ends
+  are attained by trajectories that obey the assumption.
+* **Level 3** - the unrecorded minutes follow a Gaussian random walk bridged between the
+  neighbouring readings; the result is a probability that the case is flagged.
+
+A decision is three-state: `+1` flagged, `-1` not flagged, `0` indeterminate (the
+record and the assumption allow both). Level 2 with `r -> infinity` equals level 1.
+
+### `level1_bounds(v, theta=65.0, carry=0)`
+
+Level 1: range of low minutes with no assumption about unrecorded minutes.
+
+With `carry = c > 1` each recorded value is first carried forward to the next recorded
+minute, covering at most `c` minutes including its own (a specification-style rule);
+covered minutes count as recorded and the rest stay unknown.
+
+Returns `(H, H + U, H)`: the bounds and, last, the count of a rule that treats unknown
+minutes as not low.
+
+```python
+>>> import numpy as np
+>>> level1_bounds(np.array([60, np.nan, np.nan, np.nan, np.nan, np.nan, np.nan, 70.0]), carry=5)
+(5, 7, 5)
+```
+
+### `level2_bounds(v, r, theta=65.0, lo=20.0, hi=200.0)`
+
+Level 2: exact range of low minutes when unrecorded minutes change by at most `r` per minute.
+
+The range is taken over every trajectory that matches each recorded minute, stays in
+`[lo, hi]` and changes by at most `r` mmHg per minute inside each gap. The upper
+envelope of every gap is itself such a trajectory, and so is the lower one, so both
+bounds are attained.
+
+Returns `(Hmin, Hmax, n_relaxed)`, where `n_relaxed` counts gaps whose recorded ends
+needed a faster rate than `r`.
+
+```python
+>>> import numpy as np
+>>> v = np.array([75.0] + [np.nan] * 9 + [75.0])
+>>> level2_bounds(v, 2)[:2], level2_bounds(v, 3)[:2]
+((0, 0), (0, 3))
+```
+
+### `level2_bounds_delta(v, r, delta=0.0, theta=65.0, lo=20.0, hi=200.0)`
+
+Level 2 with a measurement tolerance: each reading `y` is only known to lie in
+`[y - delta, y + delta]`.
+
+A recorded minute is certainly low if `y + delta < theta` and possibly low if
+`y - delta < theta`; a gap's lower envelope starts from the readings minus `delta` and
+its upper envelope from the readings plus `delta`. With `delta = 0` this equals
+`level2_bounds`. Returns `(Hmin, Hmax)`. The bounds are attained whenever no gap
+needs rate relaxation; see `iohbounds.exact.twopass_bounds` for the whole-record
+version.
+
+```python
+>>> import numpy as np
+>>> level2_bounds_delta(np.array([66.0, np.nan, 66.0]), 1, delta=2)
+(0, 3)
+```
+
+### `level3_prob(v, sigma, n_sim=1000, theta=65.0, limit=15, lo=20.0, hi=200.0, rng=None, screen_r=None, strict=True)`
+
+Level 3: probability that the case is flagged under a Gaussian random-walk bridge.
+
+Each unrecorded minute follows a random walk with step standard deviation `sigma`,
+bridged between the neighbouring recorded minutes (a one-sided walk at the window
+edges) and clipped to `[lo, hi]`. Given the record, gaps are independent. A gap that
+cannot contain a low minute even under the loose rate bound `screen_r` (default
+`8 * sigma`) is skipped. A window with no recorded minute at all is not supported.
+
+### `level3_prob_ou(v, phi, s, mu=None, n_sim=1000, theta=65.0, limit=15, lo=20.0, hi=200.0, rng=None, strict=True)`
+
+Level 3 with a mean-reverting (AR(1) / Ornstein-Uhlenbeck) bridge instead of a random walk.
+
+Unrecorded minutes follow `x_{t+1} = mu + phi (x_t - mu) + e_t` with `e_t ~ N(0, s^2)`,
+started at the reading before the gap and conditioned exactly on the reading after it.
+`mu` defaults to the median of the case's readings. `0 < phi < 1`.
+
+### `fit_ar1(refs)`
+
+Fit `phi` and the innovation SD `s` of an AR(1) model on deviations from each
+reference trace's median (pooled least squares). `refs` is a list of complete minute
+traces, for example calibration cases. Returns `(phi, s)`.
+
+### `decide(hmin, hmax, limit=15, strict=True)`
+
+Three-state decision from the range `[hmin, hmax]` of possible low minutes.
+
+`strict=True` is the indicator "more than `limit`"; `False` is "at least `limit`".
+
+```python
+>>> decide(16, 20), decide(0, 15), decide(10, 20)
+(1, -1, 0)
+```
+
+### `decide_prob(p, lam)`
+
+Three-state decision from a probability `p` with confidence level `lam` in `[0.5, 1]`.
+
+### `gap_envelopes(a, b, n, r, lo=20.0, hi=200.0)`
+
+Lower and upper envelopes of the `n` unrecorded minutes of one gap under level 2.
+
+`a` and `b` are the recorded values just before and just after the gap (`None` at
+the edge of the window). If the two recorded values themselves need a faster change than
+`r`, the rate is raised for this gap to the smallest value that makes it feasible, which
+keeps decisions monotone in `r`. Returns `(L, U, r_eff)`.
+
+### `nan_runs(v)`
+
+Yield `(start, end)` (inclusive) of every maximal run of `nan` in `v`.
+
+### `THETA`
+
+`THETA = 65.0`
+
+### `LIMIT`
+
+`LIMIT = 15`
+
+## iohbounds.exact
+
+Exact bounds for the whole record, for any per-minute indicator.
+
+`iohbounds.ladder.level2_bounds` works gap by gap and is exact for the one-sided
+indicator "MAP below theta". The functions here cover the general case:
+
+* `dp_bounds` - exact range of `sum_t f(x_t)` for any per-minute indicator `f`
+  (for example time *outside* a target range), by dynamic programming over a value grid.
+* `interval_bounds` - the cheaper per-minute interval propagation through the gap
+  envelopes. Always valid (it contains the exact range); exact for a monotone indicator,
+  possibly wider for a two-sided one.
+* `twopass_envelopes` / `twopass_bounds` - least and greatest feasible value of
+  every minute under a rate bound `r` and a measurement tolerance `delta` (each reading
+  is only known to within `+/- delta`), by one forward and one backward pass. For the
+  one-sided indicator the counts are exact whenever the constraints are feasible.
+* `hybrid_bounds` - as `twopass_bounds`, but a gap whose readings need a faster
+  change than `r` gets its own, larger rate first, so the constraints are never
+  infeasible and the bounds widen monotonically as `r` and `delta` grow.
+
+All constraints follow the ladder's level 2: the rate bound applies to every step that
+touches an unrecorded minute; two adjacent recorded minutes are not constrained.
+
+### `dp_bounds(v, r, f=None, theta=65.0, delta=0.0, lo=20.0, hi=200.0, step=1.0)`
+
+Exact `(min, max)` of `sum_t f(x_t)` over trajectories allowed by the record.
+
+`f` maps an array of values to 0/1 (or small integers); default "below `theta`".
+Values run over the grid `lo, lo + step, ..., hi`; `r` must be a multiple of
+`step`. With integer readings, integer `r` and `delta` and `step = 1` the grid
+result equals the continuous one for a threshold indicator. A recorded minute may take
+any grid value within `delta` of its reading. Returns `None` when no trajectory
+satisfies the constraints (the per-gap methods relax `r` instead).
+
+```python
+>>> import numpy as np
+>>> v = np.array([75.0] + [np.nan] * 9 + [75.0])
+>>> dp_bounds(v, 3)
+(0, 3)
+>>> outside = lambda x: (np.asarray(x) < 65) | (np.asarray(x) > 100)
+>>> dp_bounds(np.array([99.0, np.nan, np.nan, 99.0]), 2, f=outside)
+(0, 2)
+```
+
+### `interval_bounds(v, r, f=None, theta=65.0, lo=20.0, hi=200.0)`
+
+Per-minute interval propagation: a gap minute counts as certainly `f = 1` if `f` is 1
+on every integer value in its envelope `[L_k, U_k]` and as possibly `f = 1` if on any.
+
+Contains the exact range of `dp_bounds` (on an integer grid); equal to it for the
+one-sided indicator.
+
+### `twopass_envelopes(v, r, delta=0.0, lo=20.0, hi=200.0)`
+
+Least and greatest feasible value of every minute under rate `r` and tolerance `delta`.
+
+Returns `(L, U, feasible)`; `feasible` is `False` when no trajectory meets the
+constraints (then `L` and `U` are not meaningful).
+
+### `twopass_bounds(v, r, delta=0.0, theta=65.0, lo=20.0, hi=200.0)`
+
+Range of minutes below `theta` from `twopass_envelopes`: `(Hmin, Hmax, feasible)`.
+
+```python
+>>> import numpy as np
+>>> twopass_bounds(np.array([60.0, np.nan, np.nan, 61.0]), 2)
+(4, 4, True)
+```
+
+### `hybrid_bounds(v, r, delta=0.0, theta=65.0, lo=20.0, hi=200.0)`
+
+Two-pass bounds after per-gap rate relaxation (never infeasible): `(Hmin, Hmax)`.
+
+A gap whose recorded ends differ by more than `r * (n + 1)` gets the rate
+`|b - a| / (n + 1)`, as in `iohbounds.ladder.gap_envelopes`. Readings are not
+shifted, so the straight line between them is always feasible.
+
+## iohbounds.calibrate
+
+Choosing a ladder parameter with a finite-sample guarantee (conformal risk control).
+
+Level 2 needs a rate bound `r` and level 3 a confidence level. Instead of guessing, the
+parameter can be chosen on *calibration* cases whose full record is known (for example
+near-complete arterial records), so that the expected loss on a new, exchangeable case is
+at most `alpha` (Angelopoulos et al., conformal risk control). The loss must be bounded
+by `B` and non-increasing along the parameter grid, for example "1 if the decision is
+wrong, 0 if it is right or indeterminate" along a grid of increasingly cautious settings.
+
+### `crc_choose(loss_matrix, grid, alpha, B=1.0)`
+
+Smallest grid value whose adjusted calibration risk is at most `alpha`.
+
+`loss_matrix[i, j]` is the loss of calibration case `i` at `grid[j]` and must be
+non-increasing in `j`. The chosen value satisfies
+`n / (n + 1) * mean_loss + B / (n + 1) <= alpha`. Returns `None` when no grid value
+qualifies.
+
+```python
+>>> import numpy as np
+>>> loss = np.array([[1, 0, 0], [1, 1, 0], [0, 0, 0], [1, 0, 0]] * 25)
+>>> crc_choose(loss, np.array([1.0, 2.0, 4.0]), alpha=0.3)
+2.0
+```
+
 ## iohbounds.schedules
 
 Recording schedules: turn a complete minute trace into the record a monitor would keep.
 
 These are used to *simulate* intermittent recording on synthetic or near-complete traces,
-so that methods can be studied where the truth is known. Every function
+so that the methods can be studied and calibrated where the truth is known. Every function
 takes a complete minute trace `x` (`nan` where the trace itself has no value) and
 returns a minute vector of the same length: the value at a kept minute, `nan` elsewhere.
 A kept minute whose trace value is missing gives no reading.
@@ -629,6 +990,22 @@ Minute vector with `x` at the kept minute indices (0-based) and `nan` elsewhere.
 >>> mask(np.array([70.0, 71, 72, 73]), [0, 2, 9])
 array([70., nan, 72., nan])
 ```
+
+### `margin_schedule(x, r_p, delta_p=0.0, max_gap=5, slack=False, theta=65.0, limit=15, noise=0.0, rng=None)`
+
+Margin-based adaptive cuff schedule.
+
+After a reading `y` the next one is due after `floor((y - delta_p - theta) / r_p) + 1`
+minutes (1 minute if `y - delta_p < theta`), clipped to `1 .. max_gap`. If the
+pressure changes by at most `r_p` per minute, no unrecorded minute can then be below
+`theta`, so the running count of low minutes is exact under that assumption.
+
+With `slack=True`, once the low minutes counted so far exceed `limit` (the case is
+already flagged) the schedule falls back to `max_gap`. Only past readings are used.
+
+With `noise > 0` each reading is the trace value plus Gaussian noise of that SD, rounded
+to whole mmHg (`rng` required). A minute whose trace value is missing gives no reading
+and the schedule moves on by one minute.
 
 ### `readings_per_hour(v)`
 
@@ -678,7 +1055,7 @@ Parameter sets for :func:`synthetic_case` used in the examples.
 
 ## iohbounds.cli
 
-Command-line interface: `iohbounds run`, `iohbounds describe` and `iohbounds rules`.
+Command-line interface: `iohbounds run`, `bounds`, `describe` and `rules`.
 
 `iohbounds run readings.csv --windows windows.csv` reads the cases (see
 `iohbounds.tables.read_cases_csv`), computes every case under every rule given with
@@ -693,6 +1070,11 @@ A rule is given as
 * fields alone, starting from the default rule: `source=max,carry_min=10`;
 * a JSON file (`rules.json`) with one object of fields or a list of them; an object may
   name a predefined rule under `"base"`.
+
+`iohbounds bounds readings.csv --windows windows.csv --carry 5 --rate 2` classifies every
+case under stated assumptions about the unrecorded minutes (see `iohbounds.assumptions`):
+level 1 without carry-forward, level 1 with each `--carry` limit, and level 2 with each
+`--rate`.
 
 `iohbounds describe` prints the methods text of the rules and of the indicator;
 `iohbounds rules` lists the predefined rules and the fields a rule has.
